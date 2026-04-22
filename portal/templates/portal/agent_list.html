@@ -1,0 +1,529 @@
+{% extends "base.html" %}
+
+{% block title %}الوكلاء{% endblock %}
+{% block page_heading %}الوكلاء{% endblock %}
+{% block page_subtitle %}استعراض الوكلاء مع البحث والفلترة حسب القطاع والمدرسة وحالة النقل{% if has_gender_field %} والجنس{% endif %}{% endblock %}
+
+{% block extra_css %}
+<style>
+  .agents-shell{
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+
+  .agents-hero{
+    display:grid;
+    grid-template-columns:1.15fr .95fr .95fr .95fr;
+    gap:10px;
+  }
+
+  .agents-hero-box{
+    position:relative;
+    overflow:hidden;
+    padding:14px 15px 13px;
+    border:1px solid var(--line);
+    border-radius:18px;
+    background:linear-gradient(180deg,#fff,#fcfdfc);
+    box-shadow:var(--shadow-xs);
+    min-height:98px;
+    transition:.16s ease;
+  }
+
+  .agents-hero-box::before{
+    content:"";
+    position:absolute;
+    inset:0 0 auto 0;
+    height:3px;
+    opacity:.95;
+  }
+
+  .agents-hero-box::after{
+    content:"";
+    position:absolute;
+    inset:auto -12px -18px auto;
+    width:74px;
+    height:74px;
+    border-radius:999px;
+    background:radial-gradient(circle,rgba(34,68,54,.055),transparent 70%);
+    pointer-events:none;
+  }
+
+  .agents-hero-box:hover{
+    transform:translateY(-1px);
+    box-shadow:0 10px 22px rgba(18,34,26,.04);
+    border-color:var(--line-strong);
+  }
+
+  .agents-hero-box.primary{
+    background:linear-gradient(180deg,#fff,#f5fbf7);
+  }
+  .agents-hero-box.primary::before{
+    background:linear-gradient(90deg,var(--green-1),var(--green-3));
+  }
+
+  .agents-hero-box.soft::before{
+    background:linear-gradient(90deg,#90a89b,#c7d4cd);
+  }
+
+  .agents-hero-box.warn{
+    background:linear-gradient(180deg,#fff,#fffaf2);
+  }
+  .agents-hero-box.warn::before{
+    background:linear-gradient(90deg,var(--gold-1),var(--gold-2));
+  }
+
+  .agents-hero-box.info{
+    background:linear-gradient(180deg,#fff,#f7f9ff);
+  }
+  .agents-hero-box.info::before{
+    background:linear-gradient(90deg,#3d68ad,#84a9e0);
+  }
+
+  .agents-hero-label{
+    font-size:11.1px;
+    color:var(--text-soft);
+    line-height:1.5;
+    font-weight:800;
+  }
+
+  .agents-hero-value{
+    margin-top:9px;
+    font-size:28px;
+    line-height:1;
+    font-weight:900;
+    letter-spacing:-.35px;
+    color:var(--text);
+  }
+
+  .agents-hero-value.small{
+    font-size:14.8px;
+    line-height:1.55;
+    font-weight:800;
+    letter-spacing:0;
+  }
+
+  .agents-hero-sub{
+    margin-top:6px;
+    font-size:11.1px;
+    color:var(--text-faint);
+    line-height:1.65;
+    font-weight:600;
+  }
+
+  .agents-filters-card,
+  .agents-table-card{
+    border:1px solid var(--line);
+    border-radius:22px;
+    background:linear-gradient(180deg,#ffffff,#fcfdfc);
+    box-shadow:var(--shadow-sm);
+    overflow:hidden;
+  }
+
+  .agents-section-head{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:12px;
+    padding:14px 16px 10px;
+    border-bottom:1px solid var(--line-soft);
+  }
+
+  .agents-section-title{
+    margin:0;
+    font-size:15.4px;
+    line-height:1.35;
+    font-weight:900;
+    color:var(--text);
+    letter-spacing:-.18px;
+  }
+
+  .agents-section-subtitle{
+    margin:4px 0 0;
+    font-size:11.7px;
+    line-height:1.75;
+    color:var(--text-soft);
+    font-weight:600;
+  }
+
+  .agents-filters-body{
+    padding:12px 16px 15px;
+  }
+
+  .filters-grid-agents{
+    display:grid;
+    grid-template-columns:1.35fr .9fr .9fr .9fr .9fr .9fr auto;
+    gap:11px;
+    align-items:end;
+  }
+
+  .table-scroll{
+    max-height:none;
+    overflow:auto;
+  }
+
+  .table-wrap table{
+    min-width:980px;
+  }
+
+  .table-wrap th,
+  .table-wrap td{
+    font-size:12.8px;
+  }
+
+  .agent-name{
+    font-size:13px;
+    font-weight:800;
+    color:#18261f;
+    line-height:1.65;
+  }
+
+  .agent-meta{
+    font-size:11.6px;
+    color:var(--text-faint);
+    line-height:1.75;
+    font-weight:600;
+    margin-top:3px;
+  }
+
+  .unit-note{
+    font-size:11.5px;
+    color:var(--text-soft);
+    line-height:1.7;
+    font-weight:500;
+    margin-top:2px;
+  }
+
+  .text-chip{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-height:26px;
+    padding:0 10px;
+    border-radius:999px;
+    background:#f8faf8;
+    border:1px solid var(--line);
+    color:#41554b;
+    font-size:11.2px;
+    font-weight:800;
+    white-space:nowrap;
+  }
+
+  .text-chip.boys{
+    background:#f1f6ff;
+    border-color:#dbe7fb;
+    color:#315f9c;
+  }
+
+  .text-chip.girls{
+    background:#fff5f8;
+    border-color:#f0d9e2;
+    color:#9d5572;
+  }
+
+  .state-text{
+    font-size:11.9px;
+    color:#22342b;
+    line-height:1.75;
+    font-weight:700;
+  }
+
+  .pagination-bar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+    margin-top:14px;
+    flex-wrap:wrap;
+    padding:0 2px 2px;
+  }
+
+  .pagination-summary{
+    font-size:11.9px;
+    color:var(--text-soft);
+    line-height:1.75;
+    font-weight:700;
+  }
+
+  .pages{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+
+  @media (max-width:1280px){
+    .agents-hero{
+      grid-template-columns:repeat(2, minmax(0, 1fr));
+    }
+
+    .filters-grid-agents{
+      grid-template-columns:repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width:760px){
+    .filters-grid-agents,
+    .agents-hero{
+      grid-template-columns:1fr;
+    }
+
+    .agents-filters-body{
+      padding:11px 13px 13px;
+    }
+
+    .agents-section-head{
+      padding:13px 13px 9px;
+    }
+
+    .pagination-bar{
+      flex-direction:column;
+      align-items:flex-start;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="agents-shell">
+
+  <section class="agents-hero">
+    <div class="agents-hero-box primary">
+      <div class="agents-hero-label">إجمالي النتائج الحالية</div>
+      <div class="agents-hero-value">{{ page_obj.paginator.count }}</div>
+      <div class="agents-hero-sub">عدد الوكلاء المطابقين للفلاتر الحالية</div>
+    </div>
+
+    <div class="agents-hero-box soft">
+      <div class="agents-hero-label">الصفحة الحالية</div>
+      <div class="agents-hero-value">{{ page_obj.number }}</div>
+      <div class="agents-hero-sub">من أصل {{ page_obj.paginator.num_pages }} صفحة</div>
+    </div>
+
+    <div class="agents-hero-box warn">
+      <div class="agents-hero-label">القطاع المحدد</div>
+      <div class="agents-hero-value small">
+        {% if selected_sector %}تم التحديد{% else %}الكل{% endif %}
+      </div>
+      <div class="agents-hero-sub">يمكن تضييق النتائج حسب القطاع</div>
+    </div>
+
+    <div class="agents-hero-box info">
+      <div class="agents-hero-label">الجنس المحدد</div>
+      <div class="agents-hero-value small">
+        {% if has_gender_field %}
+          {% if selected_gender %}تم التحديد{% else %}الكل{% endif %}
+        {% else %}
+          غير متوفر
+        {% endif %}
+      </div>
+      <div class="agents-hero-sub">
+        {% if has_gender_field %}
+          فلترة مباشرة حسب الجنس
+        {% else %}
+          حقل الجنس غير موجود في بيانات الوكلاء
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <section class="agents-filters-card">
+    <div class="agents-section-head">
+      <div>
+        <h3 class="agents-section-title">البحث والفلاتر</h3>
+        <p class="agents-section-subtitle">
+          فلترة الوكلاء حسب الاسم أو المدرسة أو القطاع أو حالة النقل{% if has_gender_field %} أو الجنس{% endif %}
+        </p>
+      </div>
+    </div>
+
+    <div class="agents-filters-body">
+      <form method="get" class="filters-grid-agents">
+        <div class="field">
+          <label for="q">بحث</label>
+          <input
+            id="q"
+            type="text"
+            name="q"
+            class="input"
+            value="{{ q }}"
+            placeholder="اسم الوكيل أو الرقم الوظيفي أو الهوية أو المدرسة">
+        </div>
+
+        <div class="field">
+          <label for="sector">القطاع</label>
+          <select id="sector" name="sector" class="select">
+            <option value="">كل القطاعات</option>
+            {% for item in sectors %}
+              <option value="{{ item.sector_id }}" {% if selected_sector == item.sector_id|stringformat:"s" %}selected{% endif %}>
+                {{ item.sector__name }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="school">المدرسة</label>
+          <select id="school" name="school" class="select">
+            <option value="">كل المدارس</option>
+            {% for item in schools %}
+              <option value="{{ item.id }}" {% if selected_school == item.id|stringformat:"s" %}selected{% endif %}>
+                {{ item.name }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="transfer_state">حالة النقل</label>
+          <select id="transfer_state" name="transfer_state" class="select">
+            <option value="">كل الحالات</option>
+            <option value="available" {% if selected_transfer_state == "available" %}selected{% endif %}>متاح</option>
+            <option value="transferred" {% if selected_transfer_state == "transferred" %}selected{% endif %}>تم نقله</option>
+            <option value="locked" {% if selected_transfer_state == "locked" %}selected{% endif %}>غير متاح</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="available">الإتاحة</label>
+          <select id="available" name="available" class="select">
+            <option value="">الكل</option>
+            <option value="1" {% if selected_available == "1" %}selected{% endif %}>متاح للمعالجة</option>
+            <option value="0" {% if selected_available == "0" %}selected{% endif %}>غير متاح</option>
+          </select>
+        </div>
+
+        {% if has_gender_field %}
+        <div class="field">
+          <label for="gender">الجنس</label>
+          <select id="gender" name="gender" class="select">
+            <option value="">كل الجنس</option>
+            {% for value, label in gender_choices %}
+              <option value="{{ value }}" {% if selected_gender == value|stringformat:"s" %}selected{% endif %}>
+                {{ label }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endif %}
+
+        <div class="table-actions">
+          <button type="submit" class="btn btn-primary">تطبيق</button>
+          <a href="{% url 'portal:agent_list' %}" class="btn btn-soft">إعادة ضبط</a>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="agents-table-card">
+    <div class="agents-section-head">
+      <div>
+        <h3 class="agents-section-title">قائمة الوكلاء</h3>
+        <p class="agents-section-subtitle">عرض الوكلاء المطابقين للفلاتر الحالية</p>
+      </div>
+    </div>
+
+    <div class="table-wrap table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>الوكيل</th>
+            <th>الهوية</th>
+            {% if has_gender_field %}<th>الجنس</th>{% endif %}
+            <th>القطاع</th>
+            <th>المدرسة</th>
+            <th>الوحدة</th>
+            <th>حالة النقل</th>
+            <th>الإتاحة</th>
+            <th>إجراءات</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in page_obj %}
+            <tr>
+              <td>
+                <div class="agent-name">{{ item.full_name }}</div>
+                <div class="agent-meta">الرقم الوظيفي: {{ item.employee_number|default:"—" }}</div>
+              </td>
+
+              <td>{{ item.national_id|default:"—" }}</td>
+
+              {% if has_gender_field %}
+              <td>
+                {% if item.get_gender_display %}
+                  <span class="text-chip {% if 'بنين' in item.get_gender_display or 'ذكر' in item.get_gender_display %}boys{% elif 'بنات' in item.get_gender_display or 'أنثى' in item.get_gender_display %}girls{% endif %}">
+                    {{ item.get_gender_display }}
+                  </span>
+                {% elif item.gender_label %}
+                  <span class="text-chip {% if 'بنين' in item.gender_label or 'ذكر' in item.gender_label %}boys{% elif 'بنات' in item.gender_label or 'أنثى' in item.gender_label %}girls{% endif %}">
+                    {{ item.gender_label }}
+                  </span>
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+              {% endif %}
+
+              <td>{{ item.sector.name|default:"—" }}</td>
+
+              <td>{{ item.school.name|default:"—" }}</td>
+
+              <td>
+                {{ item.school_unit.name|default:"—" }}
+                {% if item.school_unit and item.school_unit.unit_code %}
+                  <div class="unit-note">{{ item.school_unit.unit_code }}</div>
+                {% endif %}
+              </td>
+
+              <td>
+                <span class="state-text">
+                  {{ item.get_transfer_state_display|default:item.transfer_state|default:"—" }}
+                </span>
+              </td>
+
+              <td>
+                {% if item.is_available_for_transfer %}
+                  <span class="badge badge-success">متاح</span>
+                {% else %}
+                  <span class="badge badge-danger">غير متاح</span>
+                {% endif %}
+              </td>
+
+              <td>
+                <div class="table-actions">
+                  <a href="{% url 'portal:agent_detail' item.pk %}" class="link-btn">التفاصيل</a>
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="{% if has_gender_field %}9{% else %}8{% endif %}">
+                <div class="empty-state">لا توجد نتائج مطابقة للفلاتر الحالية.</div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pagination-bar">
+      <div class="pagination-summary">
+        الصفحة {{ page_obj.number }} من {{ page_obj.paginator.num_pages }} —
+        إجمالي النتائج: {{ page_obj.paginator.count }}
+      </div>
+
+      <div class="pages">
+        {% if page_obj.has_previous %}
+          <a class="page-chip" href="?q={{ q }}&sector={{ selected_sector }}&school={{ selected_school }}&transfer_state={{ selected_transfer_state }}&available={{ selected_available }}{% if has_gender_field %}&gender={{ selected_gender }}{% endif %}&page={{ page_obj.previous_page_number }}">السابق</a>
+        {% endif %}
+
+        <span class="page-chip current">{{ page_obj.number }}</span>
+
+        {% if page_obj.has_next %}
+          <a class="page-chip" href="?q={{ q }}&sector={{ selected_sector }}&school={{ selected_school }}&transfer_state={{ selected_transfer_state }}&available={{ selected_available }}{% if has_gender_field %}&gender={{ selected_gender }}{% endif %}&page={{ page_obj.next_page_number }}">التالي</a>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+</div>
+{% endblock %}

@@ -1,0 +1,660 @@
+{% extends "base.html" %}
+
+{% block title %}التقارير{% endblock %}
+{% block page_heading %}التقارير{% endblock %}
+{% block page_subtitle %}طباعة مباشرة وتصدير Excel للمدارس والوكلاء والمعالجات ضمن واجهة تنفيذية أكثر شمولًا ودقة{% endblock %}
+
+{% block extra_css %}
+<style>
+  .reports-shell{
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+
+  .reports-grid{
+    display:grid;
+    grid-template-columns:repeat(3, minmax(0, 1fr));
+    gap:12px;
+    align-items:start;
+  }
+
+  .report-card{
+    position:relative;
+    overflow:hidden;
+    border:1px solid #dce4df;
+    border-radius:20px;
+    background:linear-gradient(180deg, rgba(255,255,255,.997), rgba(249,251,250,.988));
+    box-shadow:
+      0 8px 18px rgba(17,29,23,.028),
+      inset 0 1px 0 rgba(255,255,255,.94);
+    transition:transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+  }
+
+  .report-card:hover{
+    transform:translateY(-2px);
+    box-shadow:
+      0 14px 26px rgba(17,29,23,.045),
+      inset 0 1px 0 rgba(255,255,255,.96);
+    border-color:#d3ddd7;
+  }
+
+  .report-card::before{
+    content:"";
+    position:absolute;
+    inset:0 0 auto 0;
+    height:3px;
+    opacity:.98;
+  }
+
+  .report-card.schools-card::before{
+    background:linear-gradient(90deg,#214939,#3f6b58);
+  }
+
+  .report-card.agents-card::before{
+    background:linear-gradient(90deg,#627fab,#8da7cf);
+  }
+
+  .report-card.transfers-card::before{
+    background:linear-gradient(90deg,#9f7b41,#c5a267);
+  }
+
+  .report-card::after{
+    content:"";
+    position:absolute;
+    left:-44px;
+    bottom:-58px;
+    width:96px;
+    height:96px;
+    border-radius:50%;
+    background:radial-gradient(circle, rgba(178,138,73,.04), transparent 72%);
+    pointer-events:none;
+  }
+
+  .report-head{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:9px;
+    padding:12px 13px 9px;
+    border-bottom:1px solid rgba(221,228,223,.88);
+    background:linear-gradient(180deg, rgba(255,255,255,.995), rgba(248,251,249,.985));
+  }
+
+  .report-head-main{
+    min-width:0;
+  }
+
+  .report-title{
+    margin:0;
+    font-size:14px;
+    font-weight:900;
+    color:var(--text);
+    line-height:1.4;
+    letter-spacing:-.1px;
+  }
+
+  .report-subtitle{
+    margin:3px 0 0;
+    font-size:11px;
+    color:var(--text-soft);
+    line-height:1.65;
+    font-weight:500;
+  }
+
+  .report-badge{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-width:48px;
+    height:34px;
+    padding:0 10px;
+    border-radius:13px;
+    border:1px solid #e6d8b8;
+    background:linear-gradient(180deg,#fffaf1,#f7ecda);
+    color:#8d692f;
+    font-size:14px;
+    font-weight:900;
+    white-space:nowrap;
+    line-height:1;
+    box-shadow:
+      0 6px 10px rgba(163,129,67,.05),
+      inset 0 1px 0 rgba(255,255,255,.92);
+  }
+
+  .report-body{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    padding:11px 13px 13px;
+  }
+
+  .fields-grid{
+    display:grid;
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+    gap:8px;
+  }
+
+  .fields-grid .field.full{
+    grid-column:1 / -1;
+  }
+
+  .report-summary{
+    display:grid;
+    grid-template-columns:repeat(3, minmax(0, 1fr));
+    gap:8px;
+  }
+
+  .archive-card{
+    position:relative;
+    overflow:hidden;
+    border:1px solid #dce4df;
+    border-radius:20px;
+    background:linear-gradient(180deg,#ffffff,#f9fbfa);
+    box-shadow:
+      0 8px 18px rgba(17,29,23,.028),
+      inset 0 1px 0 rgba(255,255,255,.94);
+  }
+
+  .archive-card::before{
+    content:"";
+    position:absolute;
+    inset:0 0 auto 0;
+    height:3px;
+    background:linear-gradient(90deg,#264a3d 0%, #b28a49 58%, #8776b1 100%);
+    opacity:.98;
+  }
+
+  .archive-head{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:9px;
+    padding:12px 13px 9px;
+    border-bottom:1px solid rgba(221,228,223,.88);
+    background:linear-gradient(180deg, rgba(255,255,255,.995), rgba(248,251,249,.985));
+  }
+
+  .archive-title{
+    margin:0;
+    font-size:14px;
+    font-weight:900;
+    color:var(--text);
+    line-height:1.35;
+  }
+
+  .archive-subtitle{
+    margin:3px 0 0;
+    font-size:11px;
+    color:var(--text-soft);
+    line-height:1.65;
+    font-weight:500;
+  }
+
+  .archive-meta{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-width:48px;
+    height:34px;
+    padding:0 10px;
+    border-radius:13px;
+    border:1px solid #dde5df;
+    background:linear-gradient(180deg,#fbfcfb,#f4f8f6);
+    color:#496054;
+    font-size:13px;
+    font-weight:900;
+    white-space:nowrap;
+    line-height:1;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.9),
+      0 5px 10px rgba(30,49,39,.025);
+  }
+
+  .archive-body{
+    padding:11px 13px 13px;
+  }
+
+  .archive-empty{
+    padding:16px;
+    border:1px dashed #d7e1db;
+    border-radius:15px;
+    background:linear-gradient(180deg,#fcfdfc,#fafcfb);
+    text-align:center;
+    color:var(--text-soft);
+    font-size:11.7px;
+    line-height:1.75;
+    font-weight:500;
+  }
+
+  .archive-table{
+    width:100%;
+  }
+
+  .archive-table th,
+  .archive-table td{
+    vertical-align:top;
+  }
+
+  .archive-table thead th{
+    white-space:nowrap;
+    font-size:12px;
+  }
+
+  .archive-name{
+    font-size:12.1px;
+    font-weight:900;
+    color:#18261f;
+    line-height:1.6;
+  }
+
+  .archive-meta-line{
+    font-size:10.8px;
+    color:var(--text-faint);
+    line-height:1.6;
+    font-weight:500;
+  }
+
+  .excel-btn{
+    background:linear-gradient(180deg,#b98a45,#a67836);
+    color:#fff;
+    border-color:#a67836;
+    box-shadow:0 8px 14px rgba(166,120,54,.12);
+  }
+
+  .excel-btn:hover{
+    background:linear-gradient(180deg,#af803c,#9d7131);
+    border-color:#9d7131;
+  }
+
+  @media (max-width:1250px){
+    .reports-grid{
+      grid-template-columns:1fr;
+    }
+  }
+
+  @media (max-width:760px){
+    .fields-grid,
+    .report-summary{
+      grid-template-columns:1fr;
+    }
+
+    .report-head,
+    .report-body,
+    .archive-head,
+    .archive-body{
+      padding-inline:12px;
+    }
+
+    .report-actions{
+      flex-direction:column;
+    }
+
+    .report-actions .btn{
+      width:100%;
+      justify-content:center;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="reports-shell">
+
+  <section class="command-bar">
+    <div class="command-main">
+      <div class="command-kicker">ROYAL COMMAND BAR V5</div>
+      <h2 class="command-title">مركز التقارير التنفيذية</h2>
+      <p class="command-subtitle">
+        واجهة تنفيذية رسمية ومضغوطة لاستعراض نتائج المدارس والوكلاء والمعالجات مع إخراج احترافي للطباعة وملفات Excel.
+      </p>
+    </div>
+
+    <div class="command-metrics">
+      <div class="metric-mini primary">
+        <div class="metric-mini-label">المدارس</div>
+        <div class="metric-mini-value">{{ schools_count }}</div>
+        <div class="metric-mini-sub">نتائج حالية</div>
+      </div>
+
+      <div class="metric-mini info">
+        <div class="metric-mini-label">الوكلاء</div>
+        <div class="metric-mini-value">{{ agents_count }}</div>
+        <div class="metric-mini-sub">نتائج حالية</div>
+      </div>
+
+      <div class="metric-mini warn">
+        <div class="metric-mini-label">المعالجات</div>
+        <div class="metric-mini-value">{{ transfers_count }}</div>
+        <div class="metric-mini-sub">السجل الحالي</div>
+      </div>
+
+      <div class="metric-mini soft">
+        <div class="metric-mini-label">الأرشيف</div>
+        <div class="metric-mini-value">{% if page_obj.paginator %}{{ page_obj.paginator.count }}{% else %}0{% endif %}</div>
+        <div class="metric-mini-sub">عناصر محفوظة</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="reports-grid">
+
+    <section class="report-card schools-card">
+      <div class="report-head">
+        <div class="report-head-main">
+          <h3 class="report-title">تقرير المدارس</h3>
+          <p class="report-subtitle">فلترة حسب النص والقطاع والحالة مع إخراج مباشر للطباعة أو Excel.</p>
+        </div>
+        <div class="report-badge">{{ schools_count }}</div>
+      </div>
+
+      <div class="report-body">
+        <form method="get">
+          <div class="fields-grid">
+            <div class="field full">
+              <label for="schools_q">بحث</label>
+              <input id="schools_q" type="text" name="schools_q" class="input" value="{{ schools_q }}" placeholder="اسم المدرسة أو الرقم الوزاري أو الوحدة">
+            </div>
+
+            <div class="field">
+              <label for="schools_sector">القطاع</label>
+              <select id="schools_sector" name="schools_sector" class="select">
+                <option value="">كل القطاعات</option>
+                {% for row in schools_sectors %}
+                  <option value="{{ row.sector_id }}" {% if schools_selected_sector == row.sector_id|stringformat:"s" %}selected{% endif %}>
+                    {{ row.sector__name }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="schools_status">الحالة</label>
+              <select id="schools_status" name="schools_status" class="select">
+                <option value="">كل الحالات</option>
+                {% for value, label in school_statuses %}
+                  <option value="{{ value }}" {% if schools_selected_status == value|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="field full">
+              <div class="update-row">
+                <button type="submit" class="btn btn-soft">تحديث</button>
+                <a href="{% url 'portal:reports_home' %}" class="btn btn-soft">إعادة ضبط</a>
+              </div>
+            </div>
+          </div>
+        </form>
+
+        <div class="filter-chip-row">
+          <span class="filter-chip"><b>القطاع:</b> {% if schools_selected_sector %}محدد{% else %}الكل{% endif %}</span>
+          <span class="filter-chip"><b>الحالة:</b> {% if schools_selected_status %}{{ schools_selected_status }}{% else %}الكل{% endif %}</span>
+        </div>
+
+        <div class="report-summary">
+          <div class="summary-box">
+            <div class="summary-label">عدد النتائج</div>
+            <div class="summary-value big">{{ schools_count }}</div>
+          </div>
+          <div class="summary-box">
+            <div class="summary-label">نوع المخرج</div>
+            <div class="summary-value gold">طباعة / Excel</div>
+          </div>
+          <div class="summary-box">
+            <div class="summary-label">البحث الحالي</div>
+            <div class="summary-value">{% if schools_q %}{{ schools_q }}{% else %}—{% endif %}</div>
+          </div>
+        </div>
+
+        <div class="report-actions">
+          <a href="{% url 'portal:schools_print' %}?q={{ schools_q|urlencode }}&sector={{ schools_selected_sector|urlencode }}&status={{ schools_selected_status|urlencode }}" class="btn btn-soft">طباعة المدارس</a>
+          <a href="{% url 'portal:schools_excel' %}?q={{ schools_q|urlencode }}&sector={{ schools_selected_sector|urlencode }}&status={{ schools_selected_status|urlencode }}" class="btn excel-btn">تصدير Excel</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="report-card agents-card">
+      <div class="report-head">
+        <div class="report-head-main">
+          <h3 class="report-title">تقرير الوكلاء</h3>
+          <p class="report-subtitle">فلترة حسب الاسم والقطاع والمدرسة والحالة والإتاحة والجنس.</p>
+        </div>
+        <div class="report-badge">{{ agents_count }}</div>
+      </div>
+
+      <div class="report-body">
+        <form method="get">
+          <div class="fields-grid">
+            <div class="field full">
+              <label for="agents_q">بحث</label>
+              <input id="agents_q" type="text" name="agents_q" class="input" value="{{ agents_q }}" placeholder="اسم الوكيل أو الرقم الوظيفي أو الهوية">
+            </div>
+
+            <div class="field">
+              <label for="agents_sector">القطاع</label>
+              <select id="agents_sector" name="agents_sector" class="select">
+                <option value="">كل القطاعات</option>
+                {% for row in agents_sectors %}
+                  <option value="{{ row.sector_id }}" {% if agents_selected_sector == row.sector_id|stringformat:"s" %}selected{% endif %}>
+                    {{ row.sector__name }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="agents_school">المدرسة</label>
+              <select id="agents_school" name="agents_school" class="select">
+                <option value="">كل المدارس</option>
+                {% for row in schools %}
+                  <option value="{{ row.id }}" {% if agents_selected_school == row.id|stringformat:"s" %}selected{% endif %}>
+                    {{ row.name }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="agents_transfer_state">حالة النقل</label>
+              <select id="agents_transfer_state" name="agents_transfer_state" class="select">
+                <option value="">الكل</option>
+                <option value="available" {% if agents_selected_transfer_state == "available" %}selected{% endif %}>متاح</option>
+                <option value="transferred" {% if agents_selected_transfer_state == "transferred" %}selected{% endif %}>تمت معالجته</option>
+                <option value="locked" {% if agents_selected_transfer_state == "locked" %}selected{% endif %}>موقوف</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="agents_available">الإتاحة</label>
+              <select id="agents_available" name="agents_available" class="select">
+                <option value="">الكل</option>
+                <option value="1" {% if agents_selected_available == "1" %}selected{% endif %}>متاح للمعالجة</option>
+                <option value="0" {% if agents_selected_available == "0" %}selected{% endif %}>غير متاح</option>
+              </select>
+            </div>
+
+            {% if has_gender_field %}
+            <div class="field">
+              <label for="agents_gender">الجنس</label>
+              <select id="agents_gender" name="agents_gender" class="select">
+                <option value="">الكل</option>
+                {% for value, label in gender_choices %}
+                  <option value="{{ value }}" {% if agents_selected_gender == value|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            {% endif %}
+
+            <div class="field full">
+              <div class="update-row">
+                <button type="submit" class="btn btn-soft">تحديث</button>
+                <a href="{% url 'portal:reports_home' %}" class="btn btn-soft">إعادة ضبط</a>
+              </div>
+            </div>
+          </div>
+        </form>
+
+        <div class="filter-chip-row">
+          <span class="filter-chip"><b>القطاع:</b> {% if agents_selected_sector %}محدد{% else %}الكل{% endif %}</span>
+          <span class="filter-chip"><b>المدرسة:</b> {% if agents_selected_school %}محددة{% else %}الكل{% endif %}</span>
+          <span class="filter-chip"><b>الإتاحة:</b> {% if agents_selected_available == "1" %}متاح{% elif agents_selected_available == "0" %}غير متاح{% else %}الكل{% endif %}</span>
+        </div>
+
+        <div class="report-summary">
+          <div class="summary-box">
+            <div class="summary-label">عدد النتائج</div>
+            <div class="summary-value big">{{ agents_count }}</div>
+          </div>
+          <div class="summary-box">
+            <div class="summary-label">فلتر الجنس</div>
+            <div class="summary-value">
+              {% if has_gender_field and agents_selected_gender %}
+                {% for value, label in gender_choices %}
+                  {% if agents_selected_gender == value|stringformat:"s" %}{{ label }}{% endif %}
+                {% endfor %}
+              {% else %}
+                الكل
+              {% endif %}
+            </div>
+          </div>
+          <div class="summary-box">
+            <div class="summary-label">البحث الحالي</div>
+            <div class="summary-value">{% if agents_q %}{{ agents_q }}{% else %}—{% endif %}</div>
+          </div>
+        </div>
+
+        <div class="report-actions">
+          <a href="{% url 'portal:agents_print' %}?q={{ agents_q|urlencode }}&sector={{ agents_selected_sector|urlencode }}&school={{ agents_selected_school|urlencode }}&transfer_state={{ agents_selected_transfer_state|urlencode }}&available={{ agents_selected_available|urlencode }}&gender={{ agents_selected_gender|urlencode }}" class="btn btn-soft">طباعة الوكلاء</a>
+          <a href="{% url 'portal:agents_excel' %}?q={{ agents_q|urlencode }}&sector={{ agents_selected_sector|urlencode }}&school={{ agents_selected_school|urlencode }}&transfer_state={{ agents_selected_transfer_state|urlencode }}&available={{ agents_selected_available|urlencode }}&gender={{ agents_selected_gender|urlencode }}" class="btn excel-btn">تصدير Excel</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="report-card transfers-card">
+      <div class="report-head">
+        <div class="report-head-main">
+          <h3 class="report-title">تقرير المعالجات</h3>
+          <p class="report-subtitle">فلترة سجل المعالجات بالنص والقطاع والحالة مع إخراج كامل للطباعة أو Excel.</p>
+        </div>
+        <div class="report-badge">{{ transfers_count }}</div>
+      </div>
+
+      <div class="report-body">
+        <form method="get">
+          <div class="fields-grid">
+            <div class="field full">
+              <label for="transfers_q">بحث</label>
+              <input id="transfers_q" type="text" name="transfers_q" class="input" value="{{ transfers_q }}" placeholder="اسم الوكيل أو المدرسة أو الوحدة">
+            </div>
+
+            <div class="field">
+              <label for="transfers_sector">القطاع</label>
+              <select id="transfers_sector" name="transfers_sector" class="select">
+                <option value="">كل القطاعات</option>
+                {% for row in transfer_sectors %}
+                  <option value="{{ row.sector_id }}" {% if transfers_selected_sector == row.sector_id|stringformat:"s" %}selected{% endif %}>
+                    {{ row.sector__name }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="transfers_status">الحالة</label>
+              <select id="transfers_status" name="transfers_status" class="select">
+                <option value="">كل الحالات</option>
+                <option value="done" {% if transfers_selected_status == "done" %}selected{% endif %}>منفذة</option>
+                <option value="reverted" {% if transfers_selected_status == "reverted" %}selected{% endif %}>تم التراجع عنها</option>
+                <option value="cancelled" {% if transfers_selected_status == "cancelled" %}selected{% endif %}>ملغاة</option>
+              </select>
+            </div>
+
+            <div class="field full">
+              <div class="update-row">
+                <button type="submit" class="btn btn-soft">تحديث</button>
+                <a href="{% url 'portal:reports_home' %}" class="btn btn-soft">إعادة ضبط</a>
+              </div>
+            </div>
+          </div>
+        </form>
+
+        <div class="filter-chip-row">
+          <span class="filter-chip"><b>القطاع:</b> {% if transfers_selected_sector %}محدد{% else %}الكل{% endif %}</span>
+          <span class="filter-chip"><b>الحالة:</b> {% if transfers_selected_status %}{{ transfers_selected_status }}{% else %}الكل{% endif %}</span>
+        </div>
+
+        <div class="report-summary">
+          <div class="summary-box">
+            <div class="summary-label">عدد النتائج</div>
+            <div class="summary-value big">{{ transfers_count }}</div>
+          </div>
+          <div class="summary-box">
+            <div class="summary-label">نوع المخرج</div>
+            <div class="summary-value gold">طباعة / Excel</div>
+          </div>
+          <div class="summary-box">
+            <div class="summary-label">البحث الحالي</div>
+            <div class="summary-value">{% if transfers_q %}{{ transfers_q }}{% else %}—{% endif %}</div>
+          </div>
+        </div>
+
+        <div class="report-actions">
+          <a href="{% url 'portal:transfers_print' %}?q={{ transfers_q|urlencode }}&sector={{ transfers_selected_sector|urlencode }}&status={{ transfers_selected_status|urlencode }}" class="btn btn-soft">طباعة المعالجات</a>
+          <a href="{% url 'portal:transfers_excel' %}?q={{ transfers_q|urlencode }}&sector={{ transfers_selected_sector|urlencode }}&status={{ transfers_selected_status|urlencode }}" class="btn excel-btn">تصدير Excel</a>
+        </div>
+      </div>
+    </section>
+
+  </section>
+
+  <section class="archive-card">
+    <div class="archive-head">
+      <div>
+        <h3 class="archive-title">أرشيف التقارير المصدّرة</h3>
+        <p class="archive-subtitle">سجل الملفات والتقارير التي تم حفظها داخل النظام.</p>
+      </div>
+      <div class="archive-meta">{% if page_obj.paginator %}{{ page_obj.paginator.count }}{% else %}0{% endif %}</div>
+    </div>
+
+    <div class="archive-body">
+      {% if page_obj and page_obj.object_list %}
+        <div class="table-wrap">
+          <table class="archive-table">
+            <thead>
+              <tr>
+                <th>التقرير</th>
+                <th>النوع</th>
+                <th>أنشئ بواسطة</th>
+                <th>التاريخ</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in page_obj %}
+                <tr>
+                  <td>
+                    <div class="archive-name">{{ item.report_name }}</div>
+                    <div class="archive-meta-line">{{ item.report_type }}</div>
+                  </td>
+                  <td>{{ item.report_type|default:"—" }}</td>
+                  <td>
+                    {% if item.created_by %}
+                      {{ item.created_by.get_full_name|default:item.created_by }}
+                    {% else %}
+                      —
+                    {% endif %}
+                  </td>
+                  <td>{{ item.created_at|date:"Y-m-d H:i" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="archive-empty">لا توجد عناصر محفوظة داخل أرشيف التقارير حتى الآن.</div>
+      {% endif %}
+    </div>
+  </section>
+
+</div>
+{% endblock %}

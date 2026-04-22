@@ -1,0 +1,662 @@
+{% extends "base.html" %}
+
+{% block title %}تفاصيل المدرسة{% endblock %}
+{% block page_heading %}تفاصيل المدرسة{% endblock %}
+{% block page_subtitle %}عرض بيانات المدرسة والوحدة المرتبطة والوكلاء وسجل المعالجات{% endblock %}
+
+{% block extra_css %}
+<style>
+  .school-detail-shell{
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+  }
+
+  .hero-grid{
+    display:grid;
+    grid-template-columns:1.15fr .9fr .9fr .9fr;
+    gap:12px;
+  }
+
+  .hero-box{
+    position:relative;
+    overflow:hidden;
+    padding:15px 16px;
+    border:1px solid var(--line);
+    border-radius:18px;
+    background:linear-gradient(180deg,#fff,#fbfcfb);
+    box-shadow:var(--shadow-xs);
+  }
+
+  .hero-box::before{
+    content:"";
+    position:absolute;
+    inset:0 0 auto 0;
+    height:3px;
+    opacity:.95;
+  }
+
+  .hero-box::after{
+    content:"";
+    position:absolute;
+    inset:auto -12px -18px auto;
+    width:78px;
+    height:78px;
+    border-radius:999px;
+    background:radial-gradient(circle,rgba(34,68,54,.06),transparent 70%);
+    pointer-events:none;
+  }
+
+  .hero-box.primary{
+    background:linear-gradient(180deg,#fff,#f4faf6);
+  }
+  .hero-box.primary::before{
+    background:linear-gradient(90deg,var(--green-2),var(--green-3));
+  }
+
+  .hero-box.soft::before{
+    background:linear-gradient(90deg,#94a89d,#cdd8d1);
+  }
+
+  .hero-box.warn{
+    background:linear-gradient(180deg,#fff,#fffaf2);
+  }
+  .hero-box.warn::before{
+    background:linear-gradient(90deg,var(--gold-1),var(--gold-2));
+  }
+
+  .hero-box.danger{
+    background:linear-gradient(180deg,#fff,#fff6f6);
+  }
+  .hero-box.danger::before{
+    background:linear-gradient(90deg,#a24040,#d27a7a);
+  }
+
+  .hero-label{
+    font-size:11.7px;
+    color:var(--text-soft);
+    line-height:1.6;
+    font-weight:800;
+  }
+
+  .hero-value{
+    margin-top:8px;
+    font-size:27px;
+    line-height:1.08;
+    font-weight:800;
+    color:var(--text);
+    letter-spacing:-.25px;
+  }
+
+  .hero-value.text{
+    font-size:16px;
+    line-height:1.7;
+  }
+
+  .hero-sub{
+    margin-top:7px;
+    font-size:11.7px;
+    color:var(--text-faint);
+    line-height:1.75;
+    font-weight:500;
+  }
+
+  .detail-grid{
+    display:grid;
+    grid-template-columns:1.14fr .86fr;
+    gap:16px;
+  }
+
+  .mini-note{
+    margin-top:4px;
+    font-size:11.7px;
+    color:var(--text-faint);
+    line-height:1.7;
+  }
+
+  .summary-list{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+
+  .summary-item{
+    padding:13px 14px;
+    border:1px solid var(--line);
+    border-radius:15px;
+    background:linear-gradient(180deg,#fff,#fcfdfc);
+  }
+
+  .summary-title{
+    margin:0 0 5px;
+    font-size:13.2px;
+    font-weight:800;
+    color:#1a2a22;
+    line-height:1.6;
+  }
+
+  .summary-text{
+    margin:0;
+    font-size:12.1px;
+    color:var(--text-soft);
+    line-height:1.85;
+    font-weight:500;
+  }
+
+  .agents-table{
+    width:100%;
+    table-layout:auto;
+  }
+
+  .agents-table th,
+  .agents-table td{
+    vertical-align:top;
+  }
+
+  .agents-table th.col-agent,
+  .agents-table td.col-agent{
+    width:30%;
+    min-width:260px;
+  }
+
+  .agent-name-block{
+    white-space:normal;
+    overflow-wrap:break-word;
+    line-height:1.85;
+  }
+
+  .agent-main{
+    display:block;
+    font-size:13.2px;
+    font-weight:800;
+    color:#18261f;
+    line-height:1.7;
+  }
+
+  .agent-meta{
+    display:block;
+    margin-top:4px;
+    font-size:11.8px;
+    color:var(--text-faint);
+    line-height:1.8;
+  }
+
+  .chip{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-height:27px;
+    padding:0 10px;
+    border-radius:999px;
+    font-size:11.5px;
+    font-weight:800;
+    white-space:nowrap;
+    border:1px solid transparent;
+  }
+
+  .chip-neutral{
+    background:#f8faf8;
+    border-color:var(--line);
+    color:#43515c;
+  }
+
+  .chip-school{
+    background:var(--gold-3);
+    border-color:#ecdcb7;
+    color:#8d6928;
+  }
+
+  .chip-unit{
+    background:#eef5ff;
+    border-color:#dae7ff;
+    color:#2f5da7;
+  }
+
+  .balance-positive{ color:#166534; font-weight:800; }
+  .balance-negative{ color:#b42318; font-weight:800; }
+  .balance-zero{ color:#667085; font-weight:800; }
+
+  .table-wrap table td small{
+    color:var(--text-faint);
+    font-size:11.8px;
+  }
+
+  .section-actions{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    align-items:center;
+  }
+
+  @media (max-width:1280px){
+    .hero-grid{
+      grid-template-columns:repeat(2, minmax(0, 1fr));
+    }
+
+    .detail-grid{
+      grid-template-columns:1fr;
+    }
+  }
+
+  @media (max-width:760px){
+    .hero-grid{
+      grid-template-columns:1fr;
+    }
+
+    .agents-table th.col-agent,
+    .agents-table td.col-agent{
+      min-width:220px;
+      width:auto;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="school-detail-shell">
+
+  <section class="hero-grid">
+    <div class="hero-box primary">
+      <div class="hero-label">اسم المدرسة</div>
+      <div class="hero-value text">{{ school.name }}</div>
+      <div class="hero-sub">الرقم الوزاري: {{ school.ministry_number|default:"—" }}</div>
+    </div>
+
+    <div class="hero-box soft">
+      <div class="hero-label">القطاع</div>
+      <div class="hero-value text">{{ school.sector.name|default:"—" }}</div>
+      <div class="hero-sub">النطاق الإداري للمدرسة</div>
+    </div>
+
+    <div class="hero-box warn">
+      <div class="hero-label">الحالة</div>
+      <div class="hero-value text">
+        {% if school.get_status_display %}{{ school.get_status_display }}{% else %}{{ school.status|default:"—" }}{% endif %}
+      </div>
+      <div class="hero-sub">الحالة الحالية للرصيد</div>
+    </div>
+
+    <div class="hero-box danger">
+      <div class="hero-label">عدد الوكلاء</div>
+      <div class="hero-value">{{ agents|length }}</div>
+      <div class="hero-sub">الوكلاء المرتبطون بهذه المدرسة</div>
+    </div>
+  </section>
+
+  <section class="detail-grid">
+    <div class="stack">
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <h3 class="section-title">بيانات المدرسة</h3>
+            <p class="section-subtitle">عرض تفصيلي لبيانات المدرسة والوحدة المدرسية المرتبطة بها</p>
+          </div>
+          <div class="section-actions">
+            <a href="{% url 'portal:school_list' %}" class="btn btn-soft">العودة للقائمة</a>
+            {% if school.status == "surplus" %}
+              <a href="{% url 'portal:transfer_process' %}?sector={{ school.sector_id }}&from_school={{ school.pk }}" class="btn btn-primary">بدء معالجة</a>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="meta-grid">
+          <div class="meta-box">
+            <div class="meta-label">اسم المدرسة</div>
+            <div class="meta-value">{{ school.name }}</div>
+          </div>
+
+          <div class="meta-box">
+            <div class="meta-label">الرقم الوزاري</div>
+            <div class="meta-value">{{ school.ministry_number|default:"—" }}</div>
+          </div>
+
+          <div class="meta-box">
+            <div class="meta-label">القطاع</div>
+            <div class="meta-value">{{ school.sector.name|default:"—" }}</div>
+          </div>
+
+          <div class="meta-box">
+            <div class="meta-label">الجنس</div>
+            <div class="meta-value">
+              {% if school.get_gender_display %}
+                {{ school.get_gender_display }}
+              {% else %}
+                {{ school.gender_label|default:"—" }}
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="meta-box">
+            <div class="meta-label">المرحلة</div>
+            <div class="meta-value">{{ school.educational_stage|default:"—" }}</div>
+          </div>
+
+          <div class="meta-box">
+            <div class="meta-label">المدير</div>
+            <div class="meta-value">{{ school.manager_name|default:"—" }}</div>
+          </div>
+
+          <div class="meta-box">
+            <div class="meta-label">حالة الاستقلالية</div>
+            <div class="meta-value">
+              {% if school.get_independence_status_display %}
+                {{ school.get_independence_status_display }}
+              {% else %}
+                {{ school.independence_status|default:"—" }}
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="meta-box">
+            <div class="meta-label">الحالة الحالية</div>
+            <div class="meta-value">
+              {% if school.get_status_display %}
+                {{ school.get_status_display }}
+              {% else %}
+                {{ school.status|default:"—" }}
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="meta-box">
+            <div class="meta-label">الرصيد المعروض</div>
+            <div class="meta-value">
+              {% if school.balance > 0 %}
+                <span class="balance-positive">+{{ school.balance }}</span>
+              {% elif school.balance < 0 %}
+                <span class="balance-negative">{{ school.balance }}</span>
+              {% else %}
+                <span class="balance-zero">0</span>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="meta-box">
+            <div class="meta-label">الوحدة المدرسية</div>
+            <div class="meta-value">
+              {% if school.school_unit %}
+                {{ school.school_unit.name }}
+              {% else %}
+                —
+              {% endif %}
+            </div>
+            {% if school.school_unit %}
+              <div class="mini-note">رمز الوحدة: {{ school.school_unit.unit_code|default:"—" }}</div>
+            {% endif %}
+          </div>
+
+          <div class="meta-box">
+            <div class="meta-label">المدرسة الأساسية</div>
+            <div class="meta-value">
+              {% if school.parent_school %}
+                {{ school.parent_school.name }}
+              {% else %}
+                —
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="meta-box">
+            <div class="meta-label">الوصف النصي</div>
+            <div class="meta-value">{{ school.autonomy_state_label|default:"—" }}</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <h3 class="section-title">وكلاء المدرسة</h3>
+            <p class="section-subtitle">الوكلاء الحاليون المرتبطون بهذه المدرسة</p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="agents-table">
+            <thead>
+              <tr>
+                <th class="col-agent">الوكيل</th>
+                <th>الهوية</th>
+                <th>الجوال</th>
+                <th>الوحدة</th>
+                <th>الحالة</th>
+                <th>التوفر</th>
+                <th>عدد المعالجات</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for agent in agents %}
+                <tr>
+                  <td class="col-agent">
+                    <div class="agent-name-block">
+                      <span class="agent-main">{{ agent.full_name }}</span>
+                      <span class="agent-meta">الرقم الوزاري: {{ agent.employee_number|default:"—" }}</span>
+                    </div>
+                  </td>
+
+                  <td>{{ agent.national_id|default:"—" }}</td>
+                  <td>{{ agent.mobile|default:"—" }}</td>
+
+                  <td>
+                    {% if agent.school_unit %}
+                      <span class="chip chip-unit">{{ agent.school_unit.name }}</span>
+                    {% else %}
+                      —
+                    {% endif %}
+                  </td>
+
+                  <td>
+                    {% if agent.get_transfer_state_display %}
+                      {{ agent.get_transfer_state_display }}
+                    {% else %}
+                      {{ agent.transfer_state|default:"—" }}
+                    {% endif %}
+                  </td>
+
+                  <td>
+                    {% if agent.is_available_for_transfer %}
+                      <span class="badge badge-success">متاح</span>
+                    {% else %}
+                      <span class="badge badge-danger">غير متاح</span>
+                    {% endif %}
+                  </td>
+
+                  <td>{{ agent.transfer_count|default:0 }}</td>
+
+                  <td>
+                    <a href="{% url 'portal:agent_detail' agent.pk %}" class="link-btn">تفاصيل الوكيل</a>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="8">
+                    <div class="empty-state">لا يوجد وكلاء مرتبطون بهذه المدرسة حاليًا.</div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <h3 class="section-title">المعالجات الصادرة من المدرسة</h3>
+            <p class="section-subtitle">آخر العمليات التي خرجت من هذه المدرسة</p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الوكيل</th>
+                <th>إلى المدرسة</th>
+                <th>الوحدة الهدف</th>
+                <th>التاريخ</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in outgoing_transfers %}
+                <tr>
+                  <td>{{ item.agent.full_name|default:"—" }}</td>
+                  <td>{{ item.to_school.name|default:"—" }}</td>
+                  <td>{{ item.to_unit.name|default:"—" }}</td>
+                  <td>{{ item.executed_at|date:"Y-m-d H:i" }}</td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="4">
+                    <div class="empty-state">لا توجد معالجات صادرة من هذه المدرسة.</div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <h3 class="section-title">المعالجات الواردة إلى المدرسة</h3>
+            <p class="section-subtitle">آخر العمليات التي استقبلتها هذه المدرسة</p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الوكيل</th>
+                <th>من المدرسة</th>
+                <th>الوحدة المصدر</th>
+                <th>التاريخ</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in incoming_transfers %}
+                <tr>
+                  <td>{{ item.agent.full_name|default:"—" }}</td>
+                  <td>{{ item.from_school.name|default:"—" }}</td>
+                  <td>{{ item.from_unit.name|default:"—" }}</td>
+                  <td>{{ item.executed_at|date:"Y-m-d H:i" }}</td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="4">
+                    <div class="empty-state">لا توجد معالجات واردة إلى هذه المدرسة.</div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="card card-tight">
+        <div class="section-head">
+          <div>
+            <h3 class="section-title">ملخص سريع</h3>
+            <p class="section-subtitle">معلومات مركزة عن المدرسة الحالية</p>
+          </div>
+        </div>
+
+        <div class="summary-list">
+          <div class="summary-item">
+            <h4 class="summary-title">القطاع</h4>
+            <p class="summary-text"><span class="chip chip-school">{{ school.sector.name|default:"—" }}</span></p>
+          </div>
+
+          <div class="summary-item">
+            <h4 class="summary-title">الجنس</h4>
+            <p class="summary-text">
+              {% if school.get_gender_display %}
+                {{ school.get_gender_display }}
+              {% else %}
+                {{ school.gender_label|default:"—" }}
+              {% endif %}
+            </p>
+          </div>
+
+          <div class="summary-item">
+            <h4 class="summary-title">الوحدة المدرسية</h4>
+            <p class="summary-text">
+              {% if school.school_unit %}
+                {{ school.school_unit.name }}{% if school.school_unit.unit_code %} — {{ school.school_unit.unit_code }}{% endif %}
+              {% else %}
+                —
+              {% endif %}
+            </p>
+          </div>
+
+          <div class="summary-item">
+            <h4 class="summary-title">الرصيد</h4>
+            <p class="summary-text">
+              {% if school.school_unit %}
+                {% if school.school_unit.balance > 0 %}
+                  <span class="balance-positive">+{{ school.school_unit.balance }}</span>
+                {% elif school.school_unit.balance < 0 %}
+                  <span class="balance-negative">{{ school.school_unit.balance }}</span>
+                {% else %}
+                  <span class="balance-zero">0</span>
+                {% endif %}
+              {% else %}
+                {% if school.balance > 0 %}
+                  <span class="balance-positive">+{{ school.balance }}</span>
+                {% elif school.balance < 0 %}
+                  <span class="balance-negative">{{ school.balance }}</span>
+                {% else %}
+                  <span class="balance-zero">0</span>
+                {% endif %}
+              {% endif %}
+            </p>
+          </div>
+
+          <div class="summary-item">
+            <h4 class="summary-title">عدد الوكلاء</h4>
+            <p class="summary-text">{{ agents|length }} وكيل</p>
+          </div>
+        </div>
+      </section>
+
+      {% if related_unit_schools %}
+      <section class="card card-tight">
+        <div class="section-head">
+          <div>
+            <h3 class="section-title">مدارس الوحدة نفسها</h3>
+            <p class="section-subtitle">جميع المدارس المرتبطة بنفس الوحدة المدرسية</p>
+          </div>
+        </div>
+
+        <div class="list">
+          {% for item in related_unit_schools %}
+            <div class="list-item">
+              <p class="list-title">{{ item.name }}</p>
+              <p class="list-meta">
+                {{ item.ministry_number|default:"—" }}
+                {% if item.pk == school.pk %}
+                  <span class="muted">— المدرسة الحالية</span>
+                {% endif %}
+              </p>
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+      <section class="soft-panel">
+        <h4 class="soft-panel-title">ملاحظة تنظيمية</h4>
+        <p class="soft-panel-sub">
+          قد تظهر عدة مدارس تحت نفس الوحدة المدرسية، بينما يبقى الرصيد والمعالجة على مستوى الوحدة نفسها.
+        </p>
+      </section>
+    </div>
+  </section>
+
+</div>
+{% endblock %}

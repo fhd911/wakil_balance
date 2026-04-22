@@ -1,0 +1,755 @@
+{% extends "base.html" %}
+
+{% block title %}لوحة التحكم{% endblock %}
+{% block page_heading %}لوحة التحكم{% endblock %}
+{% block page_subtitle %}قراءة تنفيذية مباشرة ومختصرة للعجز والجاهزية والتنفيذ دون حشو أو تكرار{% endblock %}
+
+{% block extra_css %}
+<style>
+  .dashboard-shell{
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+
+  .hero-grid{
+    display:grid;
+    grid-template-columns:repeat(4, minmax(0,1fr));
+    gap:10px;
+  }
+
+  .hero-box{
+    position:relative;
+    overflow:hidden;
+    min-height:88px;
+    padding:12px 14px;
+    border:1px solid var(--line);
+    border-radius:18px;
+    background:linear-gradient(180deg,#fff 0%,#fcfdfc 100%);
+    box-shadow:var(--shadow-xs);
+    transition:.16s ease;
+  }
+
+  .hero-box::before{
+    content:"";
+    position:absolute;
+    inset:0 0 auto 0;
+    height:3px;
+    opacity:.95;
+  }
+
+  .hero-box:hover{
+    transform:translateY(-1px);
+    border-color:var(--line-strong);
+    box-shadow:var(--shadow-sm);
+  }
+
+  .hero-box.primary::before{
+    background:linear-gradient(90deg,var(--green-1),var(--green-3));
+  }
+
+  .hero-box.gold::before{
+    background:linear-gradient(90deg,var(--gold-1),var(--gold-2));
+  }
+
+  .hero-box.soft::before{
+    background:linear-gradient(90deg,#90a89b,#c7d4cd);
+  }
+
+  .hero-box.rose::before{
+    background:linear-gradient(90deg,#9b5b73,#d6a5b8);
+  }
+
+  .hero-label{
+    font-size:11px;
+    color:var(--text-soft);
+    line-height:1.45;
+    font-weight:800;
+  }
+
+  .hero-value{
+    margin-top:8px;
+    font-size:25px;
+    line-height:1;
+    font-weight:900;
+    color:var(--text);
+    letter-spacing:-.34px;
+  }
+
+  .hero-sub{
+    margin-top:6px;
+    font-size:10.9px;
+    color:var(--text-faint);
+    line-height:1.65;
+    font-weight:600;
+  }
+
+  .ops-links{
+    display:flex;
+    gap:6px;
+    flex-wrap:wrap;
+  }
+
+  .ops-link{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-height:28px;
+    padding:0 10px;
+    border-radius:999px;
+    border:1px solid #dde6df;
+    background:#fff;
+    color:#42554b;
+    font-size:10.7px;
+    font-weight:800;
+    transition:.15s ease;
+  }
+
+  .ops-link:hover{
+    background:#f8faf8;
+    border-color:#d1dbd4;
+    color:#1f3128;
+  }
+
+  .dashboard-grid{
+    display:grid;
+    grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);
+    gap:12px;
+    align-items:start;
+  }
+
+  .item-list{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+
+  .item-card{
+    padding:11px 12px;
+    border:1px solid var(--line-soft);
+    border-radius:14px;
+    background:#fff;
+    transition:.15s ease;
+  }
+
+  .item-card:hover{
+    border-color:#d5ddd8;
+    background:#fcfdfc;
+    box-shadow:var(--shadow-xs);
+  }
+
+  .item-head{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:10px;
+  }
+
+  .item-title{
+    margin:0;
+    font-size:13px;
+    font-weight:800;
+    color:var(--text);
+    line-height:1.7;
+  }
+
+  .item-meta{
+    margin:4px 0 0;
+    font-size:11.2px;
+    color:var(--text-soft);
+    line-height:1.8;
+    font-weight:600;
+  }
+
+  .mini-chip{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-height:24px;
+    padding:0 10px;
+    border-radius:999px;
+    border:1px solid var(--line);
+    background:#f8faf8;
+    color:#42554b;
+    font-size:10.6px;
+    font-weight:800;
+    white-space:nowrap;
+  }
+
+  .sector-summary-wrap{
+    border:1px solid var(--line-soft);
+    border-radius:16px;
+    overflow:hidden;
+    background:#fff;
+  }
+
+  .sector-summary-scroll{
+    max-height:720px;
+    overflow:auto;
+  }
+
+  .sector-summary-scroll::-webkit-scrollbar{
+    width:10px;
+    height:10px;
+  }
+
+  .sector-summary-scroll::-webkit-scrollbar-thumb{
+    background:#dbe4de;
+    border-radius:999px;
+    border:2px solid #f7faf8;
+  }
+
+  .sector-summary-scroll::-webkit-scrollbar-track{
+    background:#f7faf8;
+  }
+
+  .sector-summary-table{
+    width:100%;
+    border-collapse:separate;
+    border-spacing:0;
+    background:#fff;
+    min-width:auto;
+  }
+
+  .sector-summary-table thead th{
+    position:sticky;
+    top:0;
+    z-index:3;
+    background:linear-gradient(180deg,#fbfcfb,#f5f8f6);
+    color:#223329;
+    font-size:11.8px;
+    font-weight:800;
+    padding:10px 12px;
+    border-bottom:1px solid var(--line);
+    white-space:nowrap;
+  }
+
+  .sector-summary-table tbody td{
+    padding:9px 12px;
+    border-bottom:1px solid #edf2ee;
+    vertical-align:middle;
+    background:#fff;
+    font-size:12px;
+  }
+
+  .sector-summary-table tbody tr:last-child td{
+    border-bottom:none;
+  }
+
+  .sector-summary-table tbody tr:hover td{
+    background:#fcfdfc;
+  }
+
+  .sector-summary-table .col-sector{
+    width:30%;
+  }
+
+  .sector-summary-table .col-gender{
+    width:106px;
+    text-align:center;
+  }
+
+  .sector-summary-table .col-total{
+    width:100px;
+    text-align:center;
+  }
+
+  .sector-summary-table .col-dist{
+    width:42%;
+  }
+
+  .sector-name-cell{
+    font-size:12.6px;
+    font-weight:800;
+    color:var(--text);
+    line-height:1.7;
+    white-space:normal;
+    overflow-wrap:break-word;
+  }
+
+  .sector-main-cell{
+    vertical-align:middle;
+    background:#fff;
+  }
+
+  .gender-state-chip{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-width:64px;
+    min-height:26px;
+    padding:0 10px;
+    border-radius:999px;
+    font-size:10.8px;
+    font-weight:800;
+    border:1px solid transparent;
+    white-space:nowrap;
+  }
+
+  .gender-state-chip.boys{
+    background:#f1f6ff;
+    border-color:#dbe7fb;
+    color:#315f9c;
+  }
+
+  .gender-state-chip.girls{
+    background:#fff5f8;
+    border-color:#f0d9e2;
+    color:#9d5572;
+  }
+
+  .gender-state-chip.neutral{
+    background:#f8faf8;
+    border-color:var(--line);
+    color:#465950;
+  }
+
+  .units-total{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-width:50px;
+    min-height:29px;
+    padding:0 10px;
+    border-radius:11px;
+    background:linear-gradient(180deg,#ffffff,#f8faf8);
+    border:1px solid #dde6df;
+    color:#12251c;
+    font-size:14px;
+    font-weight:900;
+    line-height:1;
+  }
+
+  .dist-grid{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(78px,1fr));
+    gap:6px;
+    align-items:center;
+  }
+
+  .dist-pill{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:7px;
+    min-height:28px;
+    padding:0 9px;
+    border-radius:11px;
+    border:1px solid transparent;
+    background:#fff;
+  }
+
+  .dist-label{
+    font-size:10.5px;
+    font-weight:800;
+    line-height:1;
+    white-space:nowrap;
+  }
+
+  .dist-number{
+    font-size:11.8px;
+    font-weight:900;
+    line-height:1;
+    white-space:nowrap;
+  }
+
+  .dist-pill.positive{
+    background:var(--success-bg);
+    border-color:var(--success-bd);
+    color:var(--success-tx);
+  }
+
+  .dist-pill.negative{
+    background:var(--danger-bg);
+    border-color:var(--danger-bd);
+    color:var(--danger-tx);
+  }
+
+  .dist-pill.balanced{
+    background:var(--warn-bg);
+    border-color:var(--warn-bd);
+    color:var(--warn-tx);
+  }
+
+  .stats-strip{
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:10px;
+  }
+
+  .stat-box{
+    padding:10px 12px;
+    border:1px solid var(--line);
+    border-radius:16px;
+    background:#fff;
+    box-shadow:var(--shadow-xs);
+  }
+
+  .stat-label{
+    font-size:10.8px;
+    color:var(--text-soft);
+    font-weight:800;
+    line-height:1.5;
+  }
+
+  .stat-value{
+    margin-top:6px;
+    font-size:21px;
+    color:var(--text);
+    font-weight:900;
+    line-height:1;
+  }
+
+  .stat-sub{
+    margin-top:5px;
+    font-size:10.5px;
+    color:var(--text-faint);
+    line-height:1.65;
+    font-weight:600;
+  }
+
+  @media (max-width:1180px){
+    .hero-grid,
+    .stats-strip{
+      grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+
+    .dashboard-grid{
+      grid-template-columns:1fr;
+    }
+  }
+
+  @media (max-width:900px){
+    .sector-summary-table .col-sector,
+    .sector-summary-table .col-dist{
+      width:auto;
+    }
+
+    .dist-grid{
+      grid-template-columns:1fr;
+      gap:6px;
+    }
+
+    .hero-value,
+    .stat-value{
+      font-size:23px;
+    }
+
+    .sector-summary-scroll{
+      max-height:620px;
+    }
+  }
+
+  @media (max-width:640px){
+    .hero-grid,
+    .stats-strip{
+      grid-template-columns:1fr;
+    }
+
+    .item-head{
+      flex-direction:column;
+      align-items:flex-start;
+    }
+
+    .sector-summary-scroll{
+      max-height:none;
+      overflow:visible;
+    }
+
+    .sector-summary-table thead th{
+      position:static;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-shell">
+
+  <section class="command-bar">
+    <div class="command-main">
+      <div class="command-kicker">SMART OPERATIONS DASHBOARD</div>
+      <h2 class="command-title">لوحة القرار والتنفيذ</h2>
+      <p class="command-subtitle">
+        قراءة تشغيلية مختصرة للعجز والجاهزية والتنفيذ الفعلي على مستوى الوحدة المدرسية، مع إبقاء الصفحة مركزة على القرار دون تكرار روابط التنقل العامة.
+      </p>
+    </div>
+
+    <div class="command-metrics">
+      <div class="metric-mini danger">
+        <div class="metric-mini-label">العجز الحالي</div>
+        <div class="metric-mini-value">{{ deficit_units }}</div>
+        <div class="metric-mini-sub">وحدات تحتاج معالجة</div>
+      </div>
+
+      <div class="metric-mini warn">
+        <div class="metric-mini-label">الوكلاء المتاحون</div>
+        <div class="metric-mini-value">{{ available_agents }}</div>
+        <div class="metric-mini-sub">جاهزون للمعالجة</div>
+      </div>
+
+      <div class="metric-mini soft">
+        <div class="metric-mini-label">التغطية الخارجية</div>
+        <div class="metric-mini-value">{{ undistributed_external_agents|default:0 }}</div>
+        <div class="metric-mini-sub">سجلات قابلة للإسناد</div>
+      </div>
+
+      <div class="metric-mini primary">
+        <div class="metric-mini-label">الفاقد المتبقي</div>
+        <div class="metric-mini-value">{{ remaining_gap|default:0 }}</div>
+        <div class="metric-mini-sub">بعد الوضع الحالي</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="hero-grid">
+    <div class="hero-box rose">
+      <div class="hero-label">العجز الحالي</div>
+      <div class="hero-value">{{ deficit_units }}</div>
+      <div class="hero-sub">وحدات تحتاج معالجة مباشرة أو تغطية خارجية</div>
+    </div>
+
+    <div class="hero-box gold">
+      <div class="hero-label">الوكلاء المتاحون</div>
+      <div class="hero-value">{{ available_agents }}</div>
+      <div class="hero-sub">جاهزون للدخول في معالجة داخلية جديدة</div>
+    </div>
+
+    <div class="hero-box soft">
+      <div class="hero-label">التغطية الخارجية الجاهزة</div>
+      <div class="hero-value">{{ undistributed_external_agents|default:0 }}</div>
+      <div class="hero-sub">سجلات قابلة للإسناد الآن لسد الفاقد</div>
+    </div>
+
+    <div class="hero-box primary">
+      <div class="hero-label">الفاقد المتبقي</div>
+      <div class="hero-value">{{ remaining_gap|default:0 }}</div>
+      <div class="hero-sub">المتبقي بعد المعالجة الداخلية والتغطية الحالية</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="section-head">
+      <div>
+        <h3 class="section-title">إجراءات تنفيذية سريعة</h3>
+        <p class="section-subtitle">اختصارات العمل المباشر دون تكرار تنقل النظام العام</p>
+      </div>
+      <div class="table-actions">
+        <a href="{% url 'portal:transfer_process' %}" class="btn btn-primary">بدء معالجة داخلية</a>
+        <a href="{% url 'portal:external_distribution' %}" class="btn btn-gold">بدء إسناد خارجي</a>
+      </div>
+    </div>
+
+    <div class="ops-links">
+      <a href="{% url 'portal:school_list' %}" class="ops-link">المدارس</a>
+      <a href="{% url 'portal:agent_list' %}" class="ops-link">الوكلاء</a>
+      <a href="{% url 'portal:external_agent_list' %}" class="ops-link">سد العجز</a>
+      <a href="{% url 'portal:transfer_history' %}" class="ops-link">السجل</a>
+      <a href="{% url 'portal:import_center' %}" class="ops-link">الاستيراد</a>
+      <a href="{% url 'portal:reports_home' %}" class="ops-link">التقارير</a>
+    </div>
+  </section>
+
+  <section class="dashboard-grid">
+    <div class="stack">
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <h3 class="section-title">أحدث المعالجات</h3>
+            <p class="section-subtitle">آخر التنفيذات الفعلية داخل النظام على مستوى المدرسة والوحدة</p>
+          </div>
+          <div class="table-actions">
+            <a href="{% url 'portal:transfer_history' %}" class="btn btn-soft">عرض السجل الكامل</a>
+          </div>
+        </div>
+
+        <div class="item-list">
+          {% for item in recent_transfers %}
+            <div class="item-card">
+              <div class="item-head">
+                <div>
+                  <h4 class="item-title">
+                    {{ item.agent.full_name }}
+                    {% if item.action_type == "external_assignment" %}
+                      <span class="mini-chip">إسناد خارجي</span>
+                    {% else %}
+                      <span class="mini-chip">نقل داخلي</span>
+                    {% endif %}
+                  </h4>
+
+                  <p class="item-meta">
+                    {% if item.from_school %}
+                      من {{ item.from_school.name }}{% if item.from_unit %} ({{ item.from_unit.name }}){% endif %}
+                    {% else %}
+                      من السجل الخارجي{% if item.external_supply %} ({{ item.external_supply.full_name }}){% endif %}
+                    {% endif %}
+                    إلى {{ item.to_school.name }}{% if item.to_unit %} ({{ item.to_unit.name }}){% endif %}<br>
+                    {{ item.executed_at|date:"Y-m-d H:i" }}
+                  </p>
+                </div>
+
+                <div class="table-actions">
+                  {% if item.status == "done" %}
+                    <span class="badge badge-success">منفذة</span>
+                  {% elif item.status == "reverted" %}
+                    <span class="badge badge-warning">تم التراجع</span>
+                  {% else %}
+                    <span class="badge badge-danger">ملغاة</span>
+                  {% endif %}
+                  <a href="{% url 'portal:transfer_detail' item.pk %}" class="link-btn">التفاصيل</a>
+                </div>
+              </div>
+            </div>
+          {% empty %}
+            <div class="empty-state">لا توجد معالجات حديثة لعرضها حاليًا.</div>
+          {% endfor %}
+        </div>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <h3 class="section-title">ملخص القطاعات حسب الوحدات</h3>
+            <p class="section-subtitle">
+              توزيع الوحدات على الزيادة والعجز والتوازن
+              {% if sectors_summary_has_gender %}
+                مع التفصيل حسب بنين وبنات
+              {% endif %}
+            </p>
+          </div>
+          <div class="table-actions">
+            <span class="mini-chip">القطاعات {{ sectors_summary|length }}</span>
+          </div>
+        </div>
+
+        <div class="sector-summary-wrap">
+          <div class="sector-summary-scroll">
+            <table class="sector-summary-table">
+              <thead>
+                <tr>
+                  <th class="col-sector">القطاع</th>
+                  {% if sectors_summary_has_gender %}
+                    <th class="col-gender">النوع</th>
+                  {% endif %}
+                  <th class="col-total">إجمالي الوحدات</th>
+                  <th class="col-dist">التوزيع</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% if sectors_summary_has_gender %}
+                  {% for sector in sectors_summary %}
+                    {% for row in sector.rows %}
+                      <tr>
+                        {% if forloop.first %}
+                          <td class="col-sector sector-main-cell" rowspan="{{ sector.rows|length }}">
+                            <div class="sector-name-cell">{{ sector.sector_name|default:"—" }}</div>
+                          </td>
+                        {% endif %}
+
+                        <td class="col-gender">
+                          <span class="gender-state-chip {% if 'بنين' in row.gender_label or 'ذكر' in row.gender_label %}boys{% elif 'بنات' in row.gender_label or 'أنثى' in row.gender_label %}girls{% else %}neutral{% endif %}">
+                            {{ row.gender_label }}
+                          </span>
+                        </td>
+
+                        <td class="col-total">
+                          <div class="units-total">{{ row.total|default:0 }}</div>
+                        </td>
+
+                        <td class="col-dist">
+                          <div class="dist-grid">
+                            <div class="dist-pill positive">
+                              <span class="dist-label">زيادة</span>
+                              <span class="dist-number">{{ row.surplus|default:0 }}</span>
+                            </div>
+                            <div class="dist-pill negative">
+                              <span class="dist-label">عجز</span>
+                              <span class="dist-number">{{ row.deficit|default:0 }}</span>
+                            </div>
+                            <div class="dist-pill balanced">
+                              <span class="dist-label">متوازن</span>
+                              <span class="dist-number">{{ row.balanced|default:0 }}</span>
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    {% endfor %}
+                  {% empty %}
+                    <tr>
+                      <td colspan="4">
+                        <div class="empty-state">لا توجد بيانات متاحة لعرض ملخص القطاعات حاليًا.</div>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                {% else %}
+                  {% for sector in sectors_summary %}
+                    <tr>
+                      <td class="col-sector">
+                        <div class="sector-name-cell">{{ sector.sector_name|default:"—" }}</div>
+                      </td>
+                      <td class="col-total">
+                        <div class="units-total">{{ sector.sector_total|default:0 }}</div>
+                      </td>
+                      <td class="col-dist">
+                        <div class="dist-grid">
+                          <div class="dist-pill positive">
+                            <span class="dist-label">زيادة</span>
+                            <span class="dist-number">{{ sector.sector_surplus|default:0 }}</span>
+                          </div>
+                          <div class="dist-pill negative">
+                            <span class="dist-label">عجز</span>
+                            <span class="dist-number">{{ sector.sector_deficit|default:0 }}</span>
+                          </div>
+                          <div class="dist-pill balanced">
+                            <span class="dist-label">متوازن</span>
+                            <span class="dist-number">{{ sector.sector_balanced|default:0 }}</span>
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  {% empty %}
+                    <tr>
+                      <td colspan="3">
+                        <div class="empty-state">لا توجد بيانات متاحة لعرض ملخص القطاعات حاليًا.</div>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                {% endif %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <section class="stats-strip">
+    <div class="stat-box">
+      <div class="stat-label">إجمالي المدارس</div>
+      <div class="stat-value">{{ total_schools }}</div>
+      <div class="stat-sub">جميع المدارس المسجلة في النظام</div>
+    </div>
+
+    <div class="stat-box">
+      <div class="stat-label">إجمالي الوحدات المدرسية</div>
+      <div class="stat-value">{{ total_units }}</div>
+      <div class="stat-sub">الوحدات الحسابية الفعلية داخل النظام</div>
+    </div>
+
+    <div class="stat-box">
+      <div class="stat-label">إجمالي الوكلاء</div>
+      <div class="stat-value">{{ total_agents }}</div>
+      <div class="stat-sub">الوكلاء المسجلون حاليًا</div>
+    </div>
+
+    <div class="stat-box">
+      <div class="stat-label">إجمالي المعالجات</div>
+      <div class="stat-value">{{ total_transfers }}</div>
+      <div class="stat-sub">جميع العمليات المنفذة داخل النظام</div>
+    </div>
+  </section>
+
+</div>
+{% endblock %}

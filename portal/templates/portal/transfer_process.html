@@ -1,0 +1,494 @@
+{% extends "base.html" %}
+
+{% block title %}تنفيذ المعالجة{% endblock %}
+{% block page_heading %}تنفيذ المعالجة{% endblock %}
+{% block page_subtitle %}اختيار القطاع والجنس ثم المدرسة المصدر، وبعدها تحديد الوكيل والمدرسة الهدف لتنفيذ المعالجة داخل نفس القطاع ونفس الجنس{% endblock %}
+
+{% block extra_css %}
+<style>
+  .process-shell{
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+
+  .process-grid{
+    display:grid;
+    grid-template-columns:1.2fr .9fr;
+    gap:14px;
+    align-items:start;
+  }
+
+  @media (max-width:1180px){
+    .process-grid{
+      grid-template-columns:1fr;
+    }
+  }
+
+  @media (max-width:700px){
+    .filters-grid{
+      grid-template-columns:1fr !important;
+    }
+
+    .table-actions,
+    .action-bar{
+      flex-direction:column;
+      align-items:stretch;
+    }
+
+    .table-actions .btn,
+    .action-bar .btn{
+      width:100%;
+      justify-content:center;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="process-shell">
+
+  <section class="command-bar">
+    <div class="command-main">
+      <div class="command-kicker">ROYAL COMMAND BAR</div>
+      <h2 class="command-title">تنفيذ المعالجة</h2>
+      <p class="command-subtitle">
+        تنفيذ النقل داخل نفس القطاع ونفس الجنس بعد تحديد المدرسة المصدر، ثم اختيار الوكيل والمدرسة الهدف ضمن النطاق نفسه.
+      </p>
+    </div>
+
+    <div class="command-metrics">
+      <div class="metric-mini primary">
+        <div class="metric-mini-label">المدرسة المصدر</div>
+        <div class="metric-mini-value text">
+          {% if selected_from_school %}{{ selected_from_school.name }}{% else %}—{% endif %}
+        </div>
+        <div class="metric-mini-sub">
+          {% if selected_from_school %}تم تحديد المصدر{% else %}بانتظار الاختيار{% endif %}
+        </div>
+      </div>
+
+      <div class="metric-mini soft">
+        <div class="metric-mini-label">الجنس المحدد</div>
+        <div class="metric-mini-value text">
+          {% if has_gender_field and selected_gender %}
+            {% for value, label in gender_choices %}
+              {% if selected_gender == value|stringformat:"s" %}{{ label }}{% endif %}
+            {% endfor %}
+          {% else %}
+            —
+          {% endif %}
+        </div>
+        <div class="metric-mini-sub">داخل نفس الجنس</div>
+      </div>
+
+      <div class="metric-mini danger">
+        <div class="metric-mini-label">المدارس الهدف</div>
+        <div class="metric-mini-value">{{ to_schools|length }}</div>
+        <div class="metric-mini-sub">ضمن النطاق</div>
+      </div>
+
+      <div class="metric-mini warn">
+        <div class="metric-mini-label">الوكلاء المتاحون</div>
+        <div class="metric-mini-value">{{ candidate_agents|length }}</div>
+        <div class="metric-mini-sub">في المدرسة المصدر</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card filters-card">
+    <div class="section-head">
+      <div>
+        <h3 class="section-title">تحديد نطاق المعالجة</h3>
+        <p class="section-subtitle">اختر القطاع والجنس والمدرسة المصدر لعرض الوكلاء والمدارس الهدف داخل نفس النطاق</p>
+      </div>
+    </div>
+
+    <form method="get" class="filters-grid" style="grid-template-columns:1fr 1fr 1.2fr auto;">
+      <div class="field">
+        <label for="sector">القطاع</label>
+        <select id="sector" name="sector" class="select">
+          <option value="">اختر القطاع</option>
+          {% for item in sectors %}
+            <option value="{{ item.sector_id }}" {% if selected_sector == item.sector_id|stringformat:"s" %}selected{% endif %}>
+              {{ item.sector__name }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      {% if has_gender_field %}
+      <div class="field">
+        <label for="gender">الجنس</label>
+        <select id="gender" name="gender" class="select">
+          <option value="">اختر الجنس</option>
+          {% for value, label in gender_choices %}
+            <option value="{{ value }}" {% if selected_gender == value|stringformat:"s" %}selected{% endif %}>
+              {{ label }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+
+      <div class="field">
+        <label for="from_school">المدرسة المصدر</label>
+        <select id="from_school" name="from_school" class="select">
+          <option value="">اختر المدرسة المصدر</option>
+          {% for school in from_schools %}
+            <option value="{{ school.pk }}" {% if selected_from_school_id == school.pk|stringformat:"s" %}selected{% endif %}>
+              {{ school.name }}{% if school.gender_label %} — {{ school.gender_label }}{% endif %}{% if school.school_unit %} — {{ school.school_unit.name }}{% endif %}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="table-actions">
+        <button type="submit" class="btn btn-primary">عرض البيانات</button>
+        <a href="{% url 'portal:transfer_process' %}" class="btn btn-soft">إعادة ضبط</a>
+      </div>
+    </form>
+
+    {% if scope_note %}
+      <div class="scope-note" style="margin-top:10px;">
+        {{ scope_note }}
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="process-grid">
+    <div class="stack">
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <h3 class="section-title">الوكلاء المتاحون</h3>
+            <p class="section-subtitle">الوكلاء الموجودون في المدرسة المصدر ويمكن اختيار أحدهم للتنفيذ</p>
+          </div>
+        </div>
+
+        {% if selected_from_school %}
+          <div class="soft-panel" style="margin-bottom:12px;">
+            <h4 class="soft-panel-title">بيانات المدرسة المصدر</h4>
+            <p class="soft-panel-sub">تم تحديد المدرسة التالية كمصدر للمعالجة الحالية.</p>
+
+            <div class="meta-grid">
+              <div class="meta-box">
+                <div class="meta-label">اسم المدرسة</div>
+                <div class="meta-value">{{ selected_from_school.name }}</div>
+              </div>
+
+              <div class="meta-box">
+                <div class="meta-label">القطاع</div>
+                <div class="meta-value">{{ selected_from_school.sector.name|default:"—" }}</div>
+              </div>
+
+              <div class="meta-box">
+                <div class="meta-label">الرقم الوزاري</div>
+                <div class="meta-value">{{ selected_from_school.ministry_number|default:"—" }}</div>
+              </div>
+
+              <div class="meta-box">
+                <div class="meta-label">الجنس</div>
+                <div class="meta-value">{{ selected_from_school.gender_label|default:"—" }}</div>
+              </div>
+
+              <div class="meta-box">
+                <div class="meta-label">الوحدة المدرسية</div>
+                <div class="meta-value">
+                  {% if selected_from_school.school_unit %}
+                    {{ selected_from_school.school_unit.name }}{% if selected_from_school.school_unit.unit_code %} — {{ selected_from_school.school_unit.unit_code }}{% endif %}
+                  {% else %}
+                    —
+                  {% endif %}
+                </div>
+              </div>
+
+              <div class="meta-box">
+                <div class="meta-label">حالة المدرسة</div>
+                <div class="meta-value">
+                  {% if selected_from_school.get_status_display %}
+                    {{ selected_from_school.get_status_display }}
+                  {% else %}
+                    {{ selected_from_school.status|default:"—" }}
+                  {% endif %}
+                </div>
+              </div>
+
+              <div class="meta-box">
+                <div class="meta-label">رصيد الجهة الحالية</div>
+                <div class="meta-value">
+                  {% if selected_from_school.school_unit %}
+                    {% if selected_from_school.school_unit.balance > 0 %}
+                      <span class="balance-positive">+{{ selected_from_school.school_unit.balance }}</span>
+                    {% elif selected_from_school.school_unit.balance < 0 %}
+                      <span class="balance-negative">{{ selected_from_school.school_unit.balance }}</span>
+                    {% else %}
+                      <span class="balance-zero">0</span>
+                    {% endif %}
+                  {% else %}
+                    {% if selected_from_school.balance > 0 %}
+                      <span class="balance-positive">+{{ selected_from_school.balance }}</span>
+                    {% elif selected_from_school.balance < 0 %}
+                      <span class="balance-negative">{{ selected_from_school.balance }}</span>
+                    {% else %}
+                      <span class="balance-zero">0</span>
+                    {% endif %}
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          </div>
+        {% endif %}
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>اسم الوكيل</th>
+                <th>الرقم الوظيفي</th>
+                <th>الهوية</th>
+                <th>الجنس</th>
+                <th>الوحدة</th>
+                <th>الحالة</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for agent in candidate_agents %}
+                <tr>
+                  <td><strong>{{ agent.full_name }}</strong></td>
+                  <td>{{ agent.employee_number|default:"—" }}</td>
+                  <td>{{ agent.national_id|default:"—" }}</td>
+                  <td>{{ agent.gender_label|default:"—" }}</td>
+                  <td>{{ agent.school_unit.name|default:"—" }}</td>
+                  <td><span class="badge badge-success">متاح للمعالجة</span></td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="6">
+                    <div class="empty-state">
+                      {% if selected_from_school %}
+                        لا يوجد وكلاء متاحون في المدرسة المصدر المحددة ضمن النطاق الحالي.
+                      {% else %}
+                        اختر القطاع والجنس والمدرسة المصدر أولًا لعرض الوكلاء.
+                      {% endif %}
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {% if execute_form %}
+        <section class="card emphasis">
+          <div class="section-head">
+            <div>
+              <h3 class="section-title">تنفيذ المعالجة الفعلية</h3>
+              <p class="section-subtitle">اختر الوكيل والمدرسة الهدف ثم نفّذ المعالجة مع حفظ سجل التنفيذ مباشرة</p>
+            </div>
+          </div>
+
+          {% if execute_form.non_field_errors %}
+            <div class="form-errors">
+              {% for err in execute_form.non_field_errors %}
+                <div class="message error">{{ err }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <div class="card-body">
+            <form method="post">
+              {% csrf_token %}
+              {{ execute_form.sector_id }}
+              {{ execute_form.from_school_id }}
+              {{ execute_form.gender }}
+
+              <div class="process-form-grid">
+                <div class="field">
+                  <label for="{{ execute_form.agent_id.id_for_label }}">الوكيل</label>
+                  {{ execute_form.agent_id }}
+                  {% if execute_form.agent_id.errors %}
+                    <div class="field-error">{{ execute_form.agent_id.errors|striptags }}</div>
+                  {% endif %}
+                </div>
+
+                <div class="field">
+                  <label for="{{ execute_form.to_school_id.id_for_label }}">المدرسة الهدف</label>
+                  {{ execute_form.to_school_id }}
+                  {% if execute_form.to_school_id.errors %}
+                    <div class="field-error">{{ execute_form.to_school_id.errors|striptags }}</div>
+                  {% endif %}
+                </div>
+
+                <div class="field full">
+                  <label for="{{ execute_form.notes.id_for_label }}">ملاحظات التنفيذ</label>
+                  {{ execute_form.notes }}
+                  {% if execute_form.notes.errors %}
+                    <div class="field-error">{{ execute_form.notes.errors|striptags }}</div>
+                  {% endif %}
+                </div>
+              </div>
+
+              <div class="action-bar" style="margin-top:12px;">
+                <button type="submit" class="btn btn-primary">تنفيذ المعالجة الآن</button>
+                <span class="notice-inline">سيتم تحديث بيانات النقل وحفظ سجل المعالجة مباشرة حسب منطق النظام داخل نفس القطاع ونفس الجنس.</span>
+              </div>
+            </form>
+          </div>
+        </section>
+      {% endif %}
+    </div>
+
+    <div class="stack">
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <h3 class="section-title">المدارس الهدف في النطاق</h3>
+            <p class="section-subtitle">كل المدارس التي يمكن أن تستقبل الوكيل ضمن نفس القطاع ونفس الجنس</p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>اسم المدرسة</th>
+                <th>الجنس</th>
+                <th>الوحدة</th>
+                <th>الرقم الوزاري</th>
+                <th>الرصيد</th>
+                <th>الحالة</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for school in to_schools %}
+                <tr>
+                  <td><strong>{{ school.name }}</strong></td>
+                  <td>{{ school.gender_label|default:"—" }}</td>
+                  <td>
+                    {% if school.school_unit %}
+                      <small>{{ school.school_unit.name }}</small>
+                    {% else %}
+                      —
+                    {% endif %}
+                  </td>
+                  <td>{{ school.ministry_number|default:"—" }}</td>
+                  <td>
+                    {% if school.school_unit %}
+                      {% if school.school_unit.balance > 0 %}
+                        <span class="balance-positive">+{{ school.school_unit.balance }}</span>
+                      {% elif school.school_unit.balance < 0 %}
+                        <span class="balance-negative">{{ school.school_unit.balance }}</span>
+                      {% else %}
+                        <span class="balance-zero">0</span>
+                      {% endif %}
+                    {% else %}
+                      {% if school.balance > 0 %}
+                        <span class="balance-positive">+{{ school.balance }}</span>
+                      {% elif school.balance < 0 %}
+                        <span class="balance-negative">{{ school.balance }}</span>
+                      {% else %}
+                        <span class="balance-zero">0</span>
+                      {% endif %}
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if school.get_status_display %}
+                      {{ school.get_status_display }}
+                    {% else %}
+                      {{ school.status|default:"—" }}
+                    {% endif %}
+                  </td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="6">
+                    <div class="empty-state">
+                      {% if selected_sector %}
+                        لا توجد مدارس هدف متاحة في هذا النطاق حاليًا.
+                      {% else %}
+                        اختر قطاعًا وجنسًا أولًا لعرض المدارس الهدف.
+                      {% endif %}
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <h3 class="section-title">موجز التنفيذ الحالي</h3>
+            <p class="section-subtitle">عرض سريع للحالة قبل تنفيذ المعالجة</p>
+          </div>
+        </div>
+
+        <div class="list">
+          <div class="list-item">
+            <p class="list-title">القطاع المحدد</p>
+            <p class="list-meta">
+              {% if selected_from_school %}
+                <span class="school-chip">{{ selected_from_school.sector.name }}</span>
+              {% elif selected_sector %}
+                تم اختيار قطاع
+              {% else %}
+                لم يتم الاختيار بعد
+              {% endif %}
+            </p>
+          </div>
+
+          <div class="list-item">
+            <p class="list-title">الجنس المحدد</p>
+            <p class="list-meta">
+              {% if has_gender_field and selected_gender %}
+                {% for value, label in gender_choices %}
+                  {% if selected_gender == value|stringformat:"s" %}
+                    <span class="gender-chip">{{ label }}</span>
+                  {% endif %}
+                {% endfor %}
+              {% else %}
+                لم يتم تحديد الجنس بعد
+              {% endif %}
+            </p>
+          </div>
+
+          <div class="list-item">
+            <p class="list-title">الوحدة المصدر</p>
+            <p class="list-meta">
+              {% if selected_unit %}
+                {{ selected_unit.name }} —
+                {% if selected_unit.balance > 0 %}
+                  <span class="balance-positive">+{{ selected_unit.balance }}</span>
+                {% elif selected_unit.balance < 0 %}
+                  <span class="balance-negative">{{ selected_unit.balance }}</span>
+                {% else %}
+                  <span class="balance-zero">0</span>
+                {% endif %}
+              {% else %}
+                لم يتم اختيار مدرسة مصدر حتى الآن
+              {% endif %}
+            </p>
+          </div>
+
+          <div class="list-item">
+            <p class="list-title">عدد المرشحين المتاحين</p>
+            <p class="list-meta">
+              <span class="agent-chip">{{ candidate_agents|length }} وكيل متاح</span>
+            </p>
+          </div>
+
+          <div class="list-item">
+            <p class="list-title">عدد المدارس الهدف</p>
+            <p class="list-meta">{{ to_schools|length }} مدرسة</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+</div>
+{% endblock %}

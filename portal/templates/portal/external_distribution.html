@@ -1,0 +1,473 @@
+{% extends "base.html" %}
+
+{% block title %}توزيع وكلاء سد العجز{% endblock %}
+{% block page_heading %}توزيع وكلاء سد العجز{% endblock %}
+{% block page_subtitle %}إسناد السجلات الخارجية إلى مدارس العجز داخل نفس القطاع والجنس{% endblock %}
+
+{% block extra_css %}
+<style>
+  .page-shell{
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+
+  .top-grid{
+    display:grid;
+    grid-template-columns:1.05fr .95fr;
+    gap:14px;
+    align-items:start;
+  }
+
+  .panel{
+    background:#fff;
+    border:1px solid var(--line, #d8e0db);
+    border-radius:18px;
+    box-shadow:0 8px 24px rgba(15,23,42,.04);
+    overflow:hidden;
+  }
+
+  .panel-head{
+    padding:14px 16px;
+    border-bottom:1px solid var(--line, #d8e0db);
+    background:linear-gradient(180deg, #ffffff 0%, #f8fbf9 100%);
+  }
+
+  .panel-title{
+    margin:0;
+    font-size:1.02rem;
+    font-weight:800;
+    color:var(--text, #111827);
+  }
+
+  .panel-body{
+    padding:16px;
+  }
+
+  .filters-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr auto;
+    gap:12px;
+    align-items:end;
+  }
+
+  .form-grid{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:14px;
+  }
+
+  .field label{
+    display:block;
+    font-size:.86rem;
+    margin-bottom:6px;
+    color:var(--muted, #6b7280);
+    font-weight:700;
+  }
+
+  .field input,
+  .field select,
+  .field textarea{
+    width:100%;
+    min-height:44px;
+    border:1px solid var(--line, #d8e0db);
+    border-radius:12px;
+    padding:10px 12px;
+    background:#fff;
+    font:inherit;
+  }
+
+  .field textarea{
+    min-height:100px;
+    resize:vertical;
+  }
+
+  .actions{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+
+  .btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-height:44px;
+    padding:0 14px;
+    border-radius:12px;
+    border:1px solid transparent;
+    font-weight:800;
+    text-decoration:none;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+
+  .btn-primary{
+    background:#1f4b3b;
+    color:#fff;
+  }
+
+  .btn-light{
+    background:#fff;
+    color:#1f2937;
+    border-color:var(--line, #d8e0db);
+  }
+
+  .info-list{
+    display:grid;
+    gap:10px;
+  }
+
+  .mini-card{
+    background:#f9fbfa;
+    border:1px solid #e5ece8;
+    border-radius:14px;
+    padding:12px 14px;
+  }
+
+  .mini-title{
+    font-size:.88rem;
+    font-weight:800;
+    color:#111827;
+    margin-bottom:6px;
+  }
+
+  .mini-sub{
+    font-size:.86rem;
+    color:#6b7280;
+    line-height:1.8;
+  }
+
+  .count-chip{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    background:#eef6f1;
+    color:#1f4b3b;
+    border:1px solid #d4e9dc;
+    padding:6px 10px;
+    border-radius:999px;
+    font-weight:800;
+    font-size:.82rem;
+  }
+
+  .section-stack{
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+
+  .list-box{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    max-height:420px;
+    overflow:auto;
+    padding-right:2px;
+  }
+
+  .record{
+    background:#fff;
+    border:1px solid #e8eeea;
+    border-radius:14px;
+    padding:12px 14px;
+  }
+
+  .record-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin-bottom:6px;
+  }
+
+  .record-title{
+    font-weight:800;
+    color:#111827;
+  }
+
+  .record-meta{
+    font-size:.84rem;
+    color:#6b7280;
+    line-height:1.8;
+  }
+
+  .badge{
+    display:inline-flex;
+    align-items:center;
+    padding:5px 10px;
+    border-radius:999px;
+    font-size:.78rem;
+    font-weight:800;
+    border:1px solid transparent;
+  }
+
+  .badge-deficit{
+    background:#fef2f2;
+    color:#991b1b;
+    border-color:#fecaca;
+  }
+
+  .badge-balance{
+    background:#eff6ff;
+    color:#1d4ed8;
+    border-color:#bfdbfe;
+  }
+
+  .empty-state{
+    padding:24px;
+    text-align:center;
+    color:#6b7280;
+    background:#fafbfa;
+    border:1px dashed #d8e0db;
+    border-radius:14px;
+  }
+
+  .help-note{
+    background:#fffbeb;
+    color:#92400e;
+    border:1px solid #fde68a;
+    border-radius:14px;
+    padding:12px 14px;
+    font-size:.88rem;
+    line-height:1.8;
+  }
+
+  .errorlist{
+    margin:6px 0 0;
+    padding:0;
+    list-style:none;
+    color:#b91c1c;
+    font-size:.84rem;
+    font-weight:700;
+  }
+
+  @media (max-width: 1000px){
+    .top-grid{
+      grid-template-columns:1fr;
+    }
+    .filters-grid{
+      grid-template-columns:1fr;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-shell">
+
+  <section class="panel">
+    <div class="panel-head">
+      <h3 class="panel-title">تحديد نطاق الإسناد</h3>
+    </div>
+    <div class="panel-body">
+      <form method="get" class="filters-grid">
+        <div class="field">
+          <label for="id_sector_filter">القطاع</label>
+          <select id="id_sector_filter" name="sector">
+            <option value="">اختر القطاع</option>
+            {% for item in sectors %}
+              <option value="{{ item.sector_id }}" {% if selected_sector == item.sector_id|stringformat:"s" %}selected{% endif %}>
+                {{ item.sector__name }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="id_gender_filter">الجنس</label>
+          <select id="id_gender_filter" name="gender">
+            <option value="">الكل</option>
+            {% for value, label in gender_choices %}
+              <option value="{{ value }}" {% if selected_gender == value|stringformat:"s" %}selected{% endif %}>
+                {{ label }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn btn-primary">فتح النطاق</button>
+          <a href="{% url 'portal:external_distribution' %}" class="btn btn-light">إعادة ضبط</a>
+          <a href="{% url 'portal:external_agent_list' %}" class="btn btn-light">عرض السجلات</a>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="top-grid">
+
+    <div class="panel">
+      <div class="panel-head">
+        <h3 class="panel-title">تنفيذ الإسناد الخارجي</h3>
+      </div>
+      <div class="panel-body">
+        {% if not selected_sector %}
+          <div class="help-note">
+            ابدأ أولًا باختيار القطاع، ثم يمكن تضييق النتائج حسب الجنس، وبعدها اختر سجل وكيل سد العجز والمدرسة الهدف.
+          </div>
+        {% else %}
+          <form method="post" class="form-grid">
+            {% csrf_token %}
+
+            <input type="hidden" name="sector_id" value="{{ selected_sector }}">
+            <input type="hidden" name="gender" value="{{ selected_gender }}">
+
+            <div class="field">
+              <label for="{{ form.external_supply_id.id_for_label }}">سجل وكيل/وكيلة سد العجز</label>
+              {{ form.external_supply_id }}
+              {{ form.external_supply_id.errors }}
+            </div>
+
+            <div class="field">
+              <label for="{{ form.to_school_id.id_for_label }}">المدرسة الهدف</label>
+              {{ form.to_school_id }}
+              {{ form.to_school_id.errors }}
+            </div>
+
+            <div class="field">
+              <label for="{{ form.notes.id_for_label }}">ملاحظات</label>
+              {{ form.notes }}
+              {{ form.notes.errors }}
+            </div>
+
+            {% if form.non_field_errors %}
+              <ul class="errorlist">
+                {% for err in form.non_field_errors %}
+                  <li>{{ err }}</li>
+                {% endfor %}
+              </ul>
+            {% endif %}
+
+            <div class="actions">
+              <button type="submit" class="btn btn-primary">تنفيذ الإسناد</button>
+            </div>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="section-stack">
+      <div class="panel">
+        <div class="panel-head">
+          <h3 class="panel-title">ملخص النطاق الحالي</h3>
+        </div>
+        <div class="panel-body">
+          <div class="info-list">
+            <div class="mini-card">
+              <div class="mini-title">القطاع الحالي</div>
+              <div class="mini-sub">
+                {% if selected_sector %}
+                  {% for item in sectors %}
+                    {% if selected_sector == item.sector_id|stringformat:"s" %}
+                      {{ item.sector__name }}
+                    {% endif %}
+                  {% endfor %}
+                {% else %}
+                  لم يتم التحديد بعد
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="mini-card">
+              <div class="mini-title">الجنس</div>
+              <div class="mini-sub">
+                {% if selected_gender %}
+                  {% for value, label in gender_choices %}
+                    {% if selected_gender == value|stringformat:"s" %}
+                      {{ label }}
+                    {% endif %}
+                  {% endfor %}
+                {% else %}
+                  جميع السجلات
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="mini-card">
+              <div class="mini-title">الإتاحة الحالية</div>
+              <div class="mini-sub">
+                <span class="count-chip">السجلات الخارجية: {{ supplies|length }}</span>
+                <span class="count-chip">المدارس المتاحة: {{ deficit_schools|length }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="help-note">
+        عند تنفيذ الإسناد الخارجي، سيقوم النظام بإنشاء وكيل فعلي داخل النظام، وربطه بالمدرسة والوحدة المستهدفة، ثم تحديث رصيد الوحدة وتسجيل العملية ضمن سجل المعالجات.
+      </div>
+    </div>
+
+  </section>
+
+  <section class="top-grid">
+
+    <div class="panel">
+      <div class="panel-head">
+        <h3 class="panel-title">السجلات الخارجية المتاحة</h3>
+      </div>
+      <div class="panel-body">
+        {% if supplies %}
+          <div class="list-box">
+            {% for item in supplies %}
+              <div class="record">
+                <div class="record-head">
+                  <div class="record-title">{{ item.full_name }}</div>
+                </div>
+                <div class="record-meta">
+                  الرقم: {{ item.employee_number|default:item.national_id|default:"—" }}<br>
+                  الجنس:
+                  {% if item.gender %}{{ item.get_gender_display }}{% else %}—{% endif %}<br>
+                  القطاع: {{ item.sector.name|default:"—" }}<br>
+                  المدرسة المفضلة: {{ item.preferred_school.name|default:"—" }}<br>
+                  الوحدة المفضلة: {{ item.preferred_unit.name|default:"—" }}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="empty-state">لا توجد سجلات خارجية متاحة ضمن النطاق الحالي.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h3 class="panel-title">المدارس المتاحة للإسناد</h3>
+      </div>
+      <div class="panel-body">
+        {% if deficit_schools %}
+          <div class="list-box">
+            {% for school in deficit_schools %}
+              <div class="record">
+                <div class="record-head">
+                  <div class="record-title">{{ school.name }}</div>
+                  {% if school.school_unit.status == "deficit" %}
+                    <span class="badge badge-deficit">عجز</span>
+                  {% else %}
+                    <span class="badge badge-balance">متوازن</span>
+                  {% endif %}
+                </div>
+                <div class="record-meta">
+                  القطاع: {{ school.sector.name|default:"—" }}<br>
+                  الجنس:
+                  {% if school.gender %}{{ school.get_gender_display }}{% else %}—{% endif %}<br>
+                  الوحدة: {{ school.school_unit.name|default:"—" }}<br>
+                  الرصيد الحالي:
+                  {% if school.school_unit %}{{ school.school_unit.balance }}{% else %}{{ school.balance }}{% endif %}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="empty-state">لا توجد مدارس متاحة للإسناد ضمن النطاق الحالي.</div>
+        {% endif %}
+      </div>
+    </div>
+
+  </section>
+
+</div>
+{% endblock %}

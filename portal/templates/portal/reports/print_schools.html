@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <title>{{ report_title }}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root{
+      --ink:#16231d;
+      --muted:#66756d;
+      --line:#cfd8d2;
+      --line-2:#dfe7e2;
+      --bg:#f6f8f7;
+      --card:#ffffff;
+      --head:#eef3f0;
+      --brand:#1f4b3b;
+    }
+
+    *{ box-sizing:border-box; }
+
+    body{
+      margin:0;
+      font-family:Tahoma, Arial, sans-serif;
+      background:var(--bg);
+      color:var(--ink);
+    }
+
+    .page{
+      max-width:1280px;
+      margin:0 auto;
+      padding:24px;
+    }
+
+    .toolbar{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+      margin-bottom:16px;
+    }
+
+    .toolbar-actions{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+
+    .btn{
+      appearance:none;
+      border:1px solid var(--line);
+      background:#fff;
+      color:var(--ink);
+      border-radius:12px;
+      padding:10px 14px;
+      font-size:13px;
+      font-weight:700;
+      cursor:pointer;
+      text-decoration:none;
+    }
+
+    .btn-primary{
+      background:var(--brand);
+      color:#fff;
+      border-color:var(--brand);
+    }
+
+    .report-card{
+      background:var(--card);
+      border:1px solid var(--line-2);
+      border-radius:18px;
+      overflow:hidden;
+    }
+
+    .report-head{
+      padding:20px 22px 14px;
+      border-bottom:1px solid var(--line-2);
+      background:linear-gradient(180deg, #ffffff, #fafcfb);
+    }
+
+    .report-title{
+      margin:0;
+      font-size:24px;
+      line-height:1.4;
+      font-weight:800;
+      color:var(--ink);
+    }
+
+    .report-meta{
+      margin-top:8px;
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+    }
+
+    .meta-chip{
+      display:inline-flex;
+      align-items:center;
+      min-height:30px;
+      padding:0 12px;
+      border:1px solid var(--line);
+      border-radius:999px;
+      background:#fff;
+      color:var(--muted);
+      font-size:12px;
+      font-weight:700;
+    }
+
+    .report-body{
+      padding:18px 22px 22px;
+    }
+
+    .summary{
+      margin-bottom:14px;
+      font-size:13px;
+      color:var(--muted);
+      line-height:1.9;
+      font-weight:700;
+    }
+
+    .table-wrap{
+      overflow:auto;
+      border:1px solid var(--line-2);
+      border-radius:14px;
+      background:#fff;
+    }
+
+    table{
+      width:100%;
+      border-collapse:collapse;
+      font-size:13px;
+    }
+
+    th, td{
+      padding:10px 12px;
+      border-bottom:1px solid #e8eeea;
+      text-align:right;
+      vertical-align:top;
+      line-height:1.8;
+    }
+
+    th{
+      background:var(--head);
+      color:#20322a;
+      font-size:12.5px;
+      font-weight:800;
+      white-space:nowrap;
+    }
+
+    tbody tr:nth-child(even){
+      background:#fcfdfc;
+    }
+
+    .empty{
+      padding:26px 18px;
+      text-align:center;
+      color:var(--muted);
+      font-size:14px;
+      font-weight:700;
+    }
+
+    .status-chip{
+      display:inline-flex;
+      align-items:center;
+      min-height:26px;
+      padding:0 10px;
+      border-radius:999px;
+      border:1px solid var(--line);
+      background:#f7faf8;
+      font-size:12px;
+      font-weight:800;
+      color:#27483b;
+    }
+
+    .footer-note{
+      margin-top:12px;
+      font-size:12px;
+      color:var(--muted);
+      line-height:1.8;
+    }
+
+    @page{
+      size:A4 landscape;
+      margin:12mm;
+    }
+
+    @media print{
+      body{ background:#fff; }
+      .page{ max-width:none; padding:0; }
+      .toolbar{ display:none !important; }
+      .report-card{ border:none; border-radius:0; }
+      .report-head{
+        padding:0 0 10px 0;
+        border-bottom:1px solid #bbb;
+        background:#fff;
+      }
+      .report-body{ padding:12px 0 0 0; }
+      .table-wrap{ border:1px solid #bbb; border-radius:0; }
+      th{
+        background:#f2f2f2 !important;
+        -webkit-print-color-adjust:exact;
+        print-color-adjust:exact;
+      }
+      .meta-chip,
+      .status-chip{
+        border-color:#bbb;
+        background:#fff !important;
+        color:#222 !important;
+      }
+    }
+  </style>
+
+  <script>
+    function closePrintPage() {
+      try {
+        window.close();
+        setTimeout(function () {
+          if (window.history.length > 1) {
+            window.history.back();
+          } else {
+            window.location.href = "{% url 'portal:reports_home' %}";
+          }
+        }, 120);
+      } catch (e) {
+        if (window.history.length > 1) {
+          window.history.back();
+        } else {
+          window.location.href = "{% url 'portal:reports_home' %}";
+        }
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="page">
+    <div class="toolbar">
+      <div class="toolbar-actions">
+        <button type="button" class="btn btn-primary" onclick="window.print()">طباعة</button>
+        <button type="button" class="btn" onclick="closePrintPage()">إغلاق</button>
+      </div>
+    </div>
+
+    <section class="report-card">
+      <header class="report-head">
+        <h1 class="report-title">{{ report_title }}</h1>
+        <div class="report-meta">
+          <span class="meta-chip">عدد السجلات: {{ items|length }}</span>
+          {% if q %}<span class="meta-chip">البحث: {{ q }}</span>{% endif %}
+          {% if selected_sector_label %}<span class="meta-chip">القطاع: {{ selected_sector_label }}</span>{% endif %}
+          {% if selected_status_label %}<span class="meta-chip">الحالة: {{ selected_status_label }}</span>{% endif %}
+        </div>
+      </header>
+
+      <div class="report-body">
+        <div class="summary">
+          هذا التقرير يعرض بيانات المدارس المطابقة للفلاتر الحالية، مع بيان الوحدة المدرسية والحالة وعدد الوكلاء.
+        </div>
+
+        {% if items %}
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:56px;">م</th>
+                  <th>اسم المدرسة</th>
+                  <th>الرقم الوزاري</th>
+                  <th>القطاع</th>
+                  <th>الوحدة المدرسية</th>
+                  <th>رمز الوحدة</th>
+                  <th>المدرسة الأساسية</th>
+                  <th>الحالة</th>
+                  <th>عدد الوكلاء</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in items %}
+                  <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>{{ item.name|default:"—" }}</td>
+                    <td>{{ item.ministry_number|default:"—" }}</td>
+                    <td>{{ item.sector.name|default:"—" }}</td>
+                    <td>{{ item.school_unit.name|default:"—" }}</td>
+                    <td>{{ item.school_unit.unit_code|default:"—" }}</td>
+                    <td>{{ item.parent_school.name|default:"—" }}</td>
+                    <td>
+                      <span class="status-chip">
+                        {{ item.get_status_display|default:item.status|default:"—" }}
+                      </span>
+                    </td>
+                    <td>{{ item.agent_count|default:"0" }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="empty">لا توجد بيانات مطابقة للطباعة.</div>
+        {% endif %}
+
+        <div class="footer-note">
+          تم إنشاء هذا التقرير من نظام معالجة العجز والنقل المدرسي.
+        </div>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

@@ -1,0 +1,852 @@
+{% extends "base.html" %}
+
+{% block title %}البوابة التنفيذية{% endblock %}
+{% block page_heading %}{% endblock %}
+{% block page_subtitle %}{% endblock %}
+
+{% block extra_css %}
+<style>
+  :root{
+    --sig-bg:#f2f5f1;
+    --sig-surface:#ffffff;
+    --sig-surface-2:#fbfcfa;
+    --sig-surface-3:#f7faf7;
+    --sig-surface-4:#eef4ef;
+
+    --sig-line:#d4ddd7;
+    --sig-line-strong:#c2cec7;
+    --sig-line-deep:#b0c0b7;
+
+    --sig-text:#102019;
+    --sig-text-soft:#64746d;
+    --sig-text-faint:#8b9992;
+
+    --sig-green-1:#143126;
+    --sig-green-2:#1c4033;
+    --sig-green-3:#3c6251;
+    --sig-green-4:#e9f0eb;
+
+    --sig-gold-1:#9a773d;
+    --sig-gold-2:#b28d54;
+    --sig-gold-3:#d4bc90;
+    --sig-gold-bg:#f8f2e7;
+
+    --sig-shadow-xs:0 1px 3px rgba(15,23,42,.015);
+    --sig-shadow-sm:0 6px 14px rgba(15,23,42,.026);
+    --sig-shadow-md:0 12px 24px rgba(15,23,42,.038);
+    --sig-shadow-lg:0 18px 34px rgba(15,23,42,.05);
+
+    --sig-r-xxl:32px;
+    --sig-r-xl:24px;
+    --sig-r-lg:18px;
+    --sig-r-md:14px;
+    --sig-r-sm:10px;
+    --sig-r-xs:8px;
+  }
+
+  .page-header{
+    display:none !important;
+  }
+
+  .page-shell,
+  .content-shell,
+  .content-wrap{
+    background:transparent;
+  }
+
+  .signature-shell{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+
+  /* =========================
+     FINAL SIGNATURE STRIP
+     ========================= */
+  .signature-strip{
+    position:relative;
+    overflow:hidden;
+    border:1px solid var(--sig-line);
+    border-radius:32px;
+    background:
+      radial-gradient(circle at top right, rgba(178,141,84,.08), transparent 24%),
+      radial-gradient(circle at top left, rgba(28,64,51,.045), transparent 28%),
+      linear-gradient(180deg, #ffffff 0%, #fafcf9 100%);
+    box-shadow:var(--sig-shadow-md);
+  }
+
+  .signature-strip::before{
+    content:"";
+    position:absolute;
+    inset:0 0 auto 0;
+    height:4px;
+    background:linear-gradient(
+      90deg,
+      var(--sig-green-1) 0%,
+      var(--sig-green-2) 37%,
+      var(--sig-green-3) 73%,
+      var(--sig-gold-2) 100%
+    );
+    opacity:.98;
+  }
+
+  .signature-strip::after{
+    content:"";
+    position:absolute;
+    inset:1px;
+    border-radius:31px;
+    border:1px solid rgba(255,255,255,.46);
+    pointer-events:none;
+  }
+
+  .signature-strip-body{
+    position:relative;
+    z-index:1;
+    padding:18px 20px 16px;
+  }
+
+  .signature-strip-grid{
+    display:grid;
+    grid-template-columns:minmax(0, 1.58fr) 340px;
+    gap:12px;
+    align-items:stretch;
+  }
+
+  .signature-main{
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    min-width:0;
+  }
+
+  .signature-badge{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    min-height:28px;
+    padding:0 11px;
+    border-radius:999px;
+    border:1px solid rgba(154,119,61,.18);
+    background:linear-gradient(180deg, #faf6ee, #f6eedf);
+    color:#765a2e;
+    font-size:10.2px;
+    font-weight:900;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.82);
+    white-space:nowrap;
+  }
+
+  .signature-badge::before{
+    content:"";
+    width:6px;
+    height:6px;
+    border-radius:999px;
+    background:linear-gradient(135deg, var(--sig-gold-1), var(--sig-gold-2));
+    box-shadow:0 0 0 3px rgba(178,141,84,.08);
+    flex:0 0 auto;
+  }
+
+  .signature-title{
+    margin:8px 0 0;
+    font-size:37px;
+    line-height:1.01;
+    font-weight:900;
+    letter-spacing:-1.35px;
+    color:var(--sig-text);
+  }
+
+  .signature-subtitle{
+    margin:8px 0 0;
+    max-width:840px;
+    font-size:12.2px;
+    line-height:1.9;
+    font-weight:700;
+    color:var(--sig-text-soft);
+  }
+
+  .signature-actions{
+    display:flex;
+    flex-wrap:wrap;
+    gap:7px;
+    margin-top:13px;
+  }
+
+  .signature-btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-height:38px;
+    padding:0 14px;
+    border-radius:12px;
+    border:1px solid var(--sig-line);
+    background:#fff;
+    color:var(--sig-text);
+    text-decoration:none;
+    font-size:11.8px;
+    font-weight:900;
+    transition:.15s ease;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.72);
+  }
+
+  .signature-btn:hover{
+    transform:translateY(-1px);
+    border-color:var(--sig-line-deep);
+    text-decoration:none;
+  }
+
+  .signature-btn.primary{
+    color:#fff;
+    border-color:transparent;
+    background:linear-gradient(135deg, var(--sig-green-2), var(--sig-green-1));
+    box-shadow:0 8px 18px rgba(20,49,38,.14);
+  }
+
+  .signature-btn.gold{
+    color:#fff;
+    border-color:transparent;
+    background:linear-gradient(135deg, #b28d54, #98743a);
+    box-shadow:0 8px 18px rgba(154,119,61,.12);
+  }
+
+  .signature-summary{
+    position:relative;
+    overflow:hidden;
+    border:1px solid var(--sig-line);
+    border-radius:22px;
+    background:linear-gradient(180deg, #f5f8f5 0%, #fbfcfa 100%);
+    padding:11px;
+    box-shadow:var(--sig-shadow-xs);
+  }
+
+  .signature-summary::before{
+    content:"";
+    position:absolute;
+    inset:0 0 auto 0;
+    height:2px;
+    background:linear-gradient(90deg, rgba(28,64,51,.16), rgba(178,141,84,.16));
+  }
+
+  .signature-summary-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    margin-bottom:8px;
+  }
+
+  .signature-summary-title{
+    font-size:10.8px;
+    font-weight:900;
+    color:#495d54;
+  }
+
+  .signature-summary-ver{
+    display:inline-flex;
+    align-items:center;
+    min-height:22px;
+    padding:0 8px;
+    border-radius:999px;
+    border:1px solid rgba(154,119,61,.15);
+    background:#fff;
+    color:#75582d;
+    font-size:9.9px;
+    font-weight:900;
+  }
+
+  .signature-summary-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:6px;
+    align-content:start;
+  }
+
+  .signature-summary-cell{
+    min-height:56px;
+    padding:9px 10px;
+    border:1px solid rgba(212,221,215,.95);
+    border-radius:12px;
+    background:#fff;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+  }
+
+  .signature-summary-label{
+    font-size:9.7px;
+    line-height:1.3;
+    font-weight:800;
+    color:var(--sig-text-soft);
+  }
+
+  .signature-summary-value{
+    margin-top:5px;
+    font-size:18px;
+    line-height:1;
+    font-weight:900;
+    letter-spacing:-.4px;
+    color:var(--sig-text);
+  }
+
+  /* =========================
+     KPI BAR
+     ========================= */
+  .signature-kpis{
+    display:grid;
+    grid-template-columns:repeat(4, minmax(0, 1fr));
+    gap:8px;
+  }
+
+  .signature-kpi{
+    position:relative;
+    overflow:hidden;
+    padding:11px 13px 10px;
+    border:1px solid var(--sig-line);
+    border-radius:16px;
+    background:linear-gradient(180deg, #ffffff 0%, #fbfcfa 100%);
+    box-shadow:var(--sig-shadow-sm);
+  }
+
+  .signature-kpi::before{
+    content:"";
+    position:absolute;
+    inset:0 auto 0 0;
+    width:3px;
+    background:linear-gradient(180deg, var(--sig-green-2), var(--sig-green-3));
+  }
+
+  .signature-kpi.gold::before{
+    background:linear-gradient(180deg, var(--sig-gold-1), var(--sig-gold-2));
+  }
+
+  .signature-kpi-label{
+    font-size:10px;
+    line-height:1.35;
+    font-weight:800;
+    color:var(--sig-text-soft);
+  }
+
+  .signature-kpi-value{
+    margin-top:6px;
+    font-size:27px;
+    line-height:1;
+    font-weight:900;
+    letter-spacing:-.9px;
+    color:var(--sig-text);
+  }
+
+  /* =========================
+     GRID
+     ========================= */
+  .signature-grid{
+    display:grid;
+    grid-template-columns:1.25fr .75fr;
+    gap:10px;
+    align-items:start;
+  }
+
+  .signature-main-col,
+  .signature-side-col{
+    display:grid;
+    gap:10px;
+  }
+
+  /* =========================
+     CARDS
+     ========================= */
+  .signature-card{
+    position:relative;
+    overflow:hidden;
+    border:1px solid var(--sig-line);
+    border-radius:24px;
+    background:linear-gradient(180deg, #ffffff 0%, #fbfcfa 100%);
+    box-shadow:var(--sig-shadow-sm);
+    transition:.15s ease;
+  }
+
+  .signature-card:hover{
+    transform:translateY(-2px);
+    border-color:var(--sig-line-strong);
+    box-shadow:var(--sig-shadow-md);
+  }
+
+  .signature-card::before{
+    content:"";
+    position:absolute;
+    inset:0 0 auto 0;
+    height:3px;
+  }
+
+  .signature-card.green::before{
+    background:linear-gradient(90deg, var(--sig-green-1), var(--sig-green-3));
+  }
+
+  .signature-card.gold::before{
+    background:linear-gradient(90deg, var(--sig-gold-1), var(--sig-gold-2));
+  }
+
+  .signature-card-body{
+    padding:14px 15px 13px;
+  }
+
+  .signature-card-head{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:10px;
+  }
+
+  .signature-card-main{
+    min-width:0;
+  }
+
+  .signature-card-kicker{
+    display:inline-flex;
+    align-items:center;
+    min-height:21px;
+    padding:0 8px;
+    border-radius:999px;
+    border:1px solid var(--sig-line);
+    background:#f8faf8;
+    color:#55655d;
+    font-size:9.9px;
+    font-weight:900;
+    white-space:nowrap;
+    margin-bottom:7px;
+  }
+
+  .signature-card.gold .signature-card-kicker{
+    background:var(--sig-gold-bg);
+    border-color:#dfceb0;
+    color:#785b2f;
+  }
+
+  .signature-card-title{
+    margin:0;
+    font-size:18px;
+    line-height:1.26;
+    font-weight:900;
+    letter-spacing:-.22px;
+    color:var(--sig-text);
+  }
+
+  .signature-card-sub{
+    margin:6px 0 0;
+    font-size:11.4px;
+    line-height:1.72;
+    font-weight:700;
+    color:var(--sig-text-soft);
+  }
+
+  .signature-mark{
+    position:relative;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:42px;
+    height:42px;
+    border-radius:14px;
+    border:1px solid var(--sig-line);
+    background:linear-gradient(180deg, #ffffff, #f7faf7);
+    flex:0 0 auto;
+  }
+
+  .signature-mark::before{
+    content:"";
+    width:14px;
+    height:14px;
+    border-radius:5px;
+    background:linear-gradient(135deg, rgba(20,49,38,.96), rgba(60,98,81,.82));
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.24);
+  }
+
+  .signature-card.gold .signature-mark::before{
+    background:linear-gradient(135deg, rgba(154,119,61,.96), rgba(178,141,84,.82));
+  }
+
+  .signature-meta{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin-top:10px;
+  }
+
+  .signature-chip{
+    display:inline-flex;
+    align-items:center;
+    min-height:28px;
+    padding:0 9px;
+    border-radius:999px;
+    border:1px solid var(--sig-line);
+    background:#f8faf8;
+    color:#40544b;
+    font-size:10.5px;
+    font-weight:900;
+    white-space:nowrap;
+  }
+
+  .signature-chip.gold{
+    background:var(--sig-gold-bg);
+    border-color:#e0cdac;
+    color:#775a2e;
+  }
+
+  /* =========================
+     FEATURE CARD
+     ========================= */
+  .signature-feature{
+    background:
+      radial-gradient(circle at top left, rgba(28,64,51,.04), transparent 28%),
+      linear-gradient(180deg, #ffffff 0%, #fbfcfa 100%);
+  }
+
+  .signature-feature-grid{
+    display:grid;
+    grid-template-columns:minmax(0, 1fr) 236px;
+    gap:11px;
+    align-items:start;
+  }
+
+  .signature-feature-stats{
+    display:grid;
+    grid-template-columns:repeat(3, minmax(0, 1fr));
+    gap:6px;
+    margin-top:10px;
+  }
+
+  .signature-feature-stat{
+    padding:9px 10px 8px;
+    border:1px solid var(--sig-line);
+    border-radius:13px;
+    background:linear-gradient(180deg, #ffffff, #f8fbf8);
+  }
+
+  .signature-feature-stat-label{
+    font-size:9.7px;
+    line-height:1.32;
+    font-weight:800;
+    color:var(--sig-text-soft);
+  }
+
+  .signature-feature-stat-value{
+    margin-top:6px;
+    font-size:18px;
+    line-height:1;
+    font-weight:900;
+    letter-spacing:-.42px;
+    color:var(--sig-text);
+  }
+
+  .signature-feature-panel{
+    border:1px solid rgba(212,221,215,.94);
+    border-radius:18px;
+    background:linear-gradient(180deg, #f4f8f5 0%, #fafcf9 100%);
+    padding:11px;
+  }
+
+  .signature-feature-panel-title{
+    margin:0 0 7px;
+    font-size:10.6px;
+    font-weight:900;
+    color:#4a5f55;
+  }
+
+  .signature-feature-list{
+    display:grid;
+    gap:6px;
+  }
+
+  .signature-feature-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    min-height:30px;
+    padding:0 9px;
+    border:1px solid rgba(212,221,215,.95);
+    border-radius:10px;
+    background:#fff;
+    font-size:10.7px;
+    font-weight:800;
+    color:var(--sig-text);
+  }
+
+  .signature-feature-row span:last-child{
+    color:#495d54;
+  }
+
+  @media (max-width: 1180px){
+    .signature-strip-grid,
+    .signature-grid,
+    .signature-feature-grid{
+      grid-template-columns:1fr;
+    }
+  }
+
+  @media (max-width: 980px){
+    .signature-kpis{
+      grid-template-columns:repeat(2, minmax(0, 1fr));
+    }
+
+    .signature-feature-stats{
+      grid-template-columns:1fr;
+    }
+
+    .signature-title{
+      font-size:29px;
+    }
+  }
+
+  @media (max-width: 720px){
+    .signature-shell{
+      gap:9px;
+    }
+
+    .signature-strip-body,
+    .signature-card-body{
+      padding:13px 12px 12px;
+    }
+
+    .signature-kpis,
+    .signature-summary-grid{
+      grid-template-columns:1fr;
+    }
+
+    .signature-title{
+      font-size:24px;
+    }
+
+    .signature-subtitle{
+      font-size:11.7px;
+    }
+
+    .signature-kpi-value{
+      font-size:24px;
+    }
+
+    .signature-card-title{
+      font-size:16.6px;
+    }
+
+    .signature-mark{
+      width:38px;
+      height:38px;
+      border-radius:12px;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="signature-shell">
+
+  <section class="signature-strip">
+    <div class="signature-strip-body">
+      <div class="signature-strip-grid">
+
+        <div class="signature-main">
+          <div>
+            <div class="signature-badge">نظام إداري موحد</div>
+            <h1 class="signature-title">البوابة التنفيذية</h1>
+            <p class="signature-subtitle">
+              واجهة تنفيذية موحدة لإدارة المدارس والوكلاء والمعالجات الداخلية والتغطية الخارجية والتقارير التشغيلية ضمن توقيع وزاري نهائي أكثر اكتمالًا وهيبة واتزانًا.
+            </p>
+          </div>
+
+          <div class="signature-actions">
+            <a href="{% url 'portal:transfer_process' %}" class="signature-btn primary">بدء المعالجة</a>
+            <a href="{% url 'portal:dashboard' %}" class="signature-btn">لوحة التحكم</a>
+            <a href="{% url 'portal:reports_home' %}" class="signature-btn gold">التقارير</a>
+          </div>
+        </div>
+
+        <aside class="signature-summary">
+          <div class="signature-summary-head">
+            <div class="signature-summary-title">التوقيع التنفيذي</div>
+            <div class="signature-summary-ver">V5.00</div>
+          </div>
+
+          <div class="signature-summary-grid">
+            <div class="signature-summary-cell">
+              <div class="signature-summary-label">إجمالي المدارس</div>
+              <div class="signature-summary-value">{{ total_schools|default:0 }}</div>
+            </div>
+            <div class="signature-summary-cell">
+              <div class="signature-summary-label">إجمالي الوكلاء</div>
+              <div class="signature-summary-value">{{ total_agents|default:0 }}</div>
+            </div>
+            <div class="signature-summary-cell">
+              <div class="signature-summary-label">وحدات العجز</div>
+              <div class="signature-summary-value">{{ deficit_units|default:0 }}</div>
+            </div>
+            <div class="signature-summary-cell">
+              <div class="signature-summary-label">الفاقد المتبقي</div>
+              <div class="signature-summary-value">{{ remaining_gap|default:0 }}</div>
+            </div>
+          </div>
+        </aside>
+
+      </div>
+    </div>
+  </section>
+
+  <section class="signature-kpis">
+    <article class="signature-kpi">
+      <div class="signature-kpi-label">إجمالي المدارس</div>
+      <div class="signature-kpi-value">{{ total_schools|default:0 }}</div>
+    </article>
+
+    <article class="signature-kpi">
+      <div class="signature-kpi-label">إجمالي الوكلاء</div>
+      <div class="signature-kpi-value">{{ total_agents|default:0 }}</div>
+    </article>
+
+    <article class="signature-kpi">
+      <div class="signature-kpi-label">وحدات العجز</div>
+      <div class="signature-kpi-value">{{ deficit_units|default:0 }}</div>
+    </article>
+
+    <article class="signature-kpi gold">
+      <div class="signature-kpi-label">الفاقد المتبقي</div>
+      <div class="signature-kpi-value">{{ remaining_gap|default:0 }}</div>
+    </article>
+  </section>
+
+  <section class="signature-grid">
+
+    <div class="signature-main-col">
+
+      <article class="signature-card signature-feature green">
+        <div class="signature-card-body">
+          <div class="signature-feature-grid">
+
+            <div>
+              <div class="signature-card-kicker">المسار التنفيذي الرئيسي</div>
+              <h3 class="signature-card-title">المعالجة الداخلية</h3>
+              <p class="signature-card-sub">
+                تنفيذ النقل الداخلي ومتابعة سجل المعالجات والإجراءات التشغيلية ضمن واجهة نهائية أكثر نضجًا وهدوءًا واتساقًا للاستخدام التنفيذي اليومي.
+              </p>
+
+              <div class="signature-feature-stats">
+                <div class="signature-feature-stat">
+                  <div class="signature-feature-stat-label">المتاحون حاليًا</div>
+                  <div class="signature-feature-stat-value">{{ available_agents|default:0 }}</div>
+                </div>
+
+                <div class="signature-feature-stat">
+                  <div class="signature-feature-stat-label">العجز الحالي</div>
+                  <div class="signature-feature-stat-value">{{ deficit_units|default:0 }}</div>
+                </div>
+
+                <div class="signature-feature-stat">
+                  <div class="signature-feature-stat-label">الفاقد المتبقي</div>
+                  <div class="signature-feature-stat-value">{{ remaining_gap|default:0 }}</div>
+                </div>
+              </div>
+
+              <div class="signature-actions">
+                <a href="{% url 'portal:transfer_process' %}" class="signature-btn primary">بدء المعالجة</a>
+                <a href="{% url 'portal:transfer_history' %}" class="signature-btn">سجل المعالجات</a>
+              </div>
+            </div>
+
+            <aside class="signature-feature-panel">
+              <h4 class="signature-feature-panel-title">تفصيل تشغيلي</h4>
+              <div class="signature-feature-list">
+                <div class="signature-feature-row">
+                  <span>إجمالي الوكلاء</span>
+                  <span>{{ total_agents|default:0 }}</span>
+                </div>
+                <div class="signature-feature-row">
+                  <span>المتاح للنقل</span>
+                  <span>{{ available_agents|default:0 }}</span>
+                </div>
+                <div class="signature-feature-row">
+                  <span>العجز الحالي</span>
+                  <span>{{ deficit_units|default:0 }}</span>
+                </div>
+                <div class="signature-feature-row">
+                  <span>الفاقد المتبقي</span>
+                  <span>{{ remaining_gap|default:0 }}</span>
+                </div>
+              </div>
+            </aside>
+
+          </div>
+        </div>
+      </article>
+
+      <article class="signature-card green">
+        <div class="signature-card-body">
+          <div class="signature-card-head">
+            <div class="signature-card-main">
+              <div class="signature-card-kicker">المتابعة والرقابة</div>
+              <h4 class="signature-card-title">لوحة التحكم</h4>
+              <p class="signature-card-sub">المؤشرات العامة وحالة العجز والتغطية التنفيذية على مستوى النظام بالكامل.</p>
+            </div>
+            <div class="signature-mark" aria-hidden="true"></div>
+          </div>
+
+          <div class="signature-meta">
+            <div class="signature-chip">العجز الحالي: {{ deficit_units|default:0 }}</div>
+            <div class="signature-chip">المدارس: {{ total_schools|default:0 }}</div>
+          </div>
+
+          <div class="signature-actions">
+            <a href="{% url 'portal:dashboard' %}" class="signature-btn primary">فتح اللوحة</a>
+          </div>
+        </div>
+      </article>
+
+    </div>
+
+    <div class="signature-side-col">
+
+      <article class="signature-card gold">
+        <div class="signature-card-body">
+          <div class="signature-card-head">
+            <div class="signature-card-main">
+              <div class="signature-card-kicker">السجلات الخارجية</div>
+              <h4 class="signature-card-title">سد العجز الخارجي</h4>
+              <p class="signature-card-sub">تغطية الاحتياج المتبقي عبر السجلات الخارجية بعد اكتمال فرص المعالجة الداخلية.</p>
+            </div>
+            <div class="signature-mark" aria-hidden="true"></div>
+          </div>
+
+          <div class="signature-meta">
+            <div class="signature-chip gold">غير موزع: {{ undistributed_external_agents|default:0 }}</div>
+          </div>
+
+          <div class="signature-actions">
+            <a href="{% url 'portal:external_distribution' %}" class="signature-btn gold">فتح التوزيع</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="signature-card gold">
+        <div class="signature-card-body">
+          <div class="signature-card-head">
+            <div class="signature-card-main">
+              <div class="signature-card-kicker">البيانات التشغيلية</div>
+              <h4 class="signature-card-title">البيانات والتقارير</h4>
+              <p class="signature-card-sub">الوصول إلى المدارس والوكلاء والاستيراد والتقارير من نقطة تشغيل موحدة.</p>
+            </div>
+            <div class="signature-mark" aria-hidden="true"></div>
+          </div>
+
+          <div class="signature-meta">
+            <div class="signature-chip gold">إسناد خارجي منفذ: {{ external_transfers|default:0 }}</div>
+          </div>
+
+          <div class="signature-actions">
+            <a href="{% url 'portal:school_list' %}" class="signature-btn">المدارس</a>
+            <a href="{% url 'portal:import_center' %}" class="signature-btn">الاستيراد</a>
+            <a href="{% url 'portal:reports_home' %}" class="signature-btn gold">التقارير</a>
+          </div>
+        </div>
+      </article>
+
+    </div>
+
+  </section>
+
+</div>
+{% endblock %}

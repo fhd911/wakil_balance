@@ -1,0 +1,325 @@
+{% load static %}
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}تسجيل الدخول{% endblock %}</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg:#f6f8f5;
+      --surface:#ffffff;
+      --line:#dfe7e1;
+      --line-strong:#d0dbd4;
+
+      --text:#16231d;
+      --text-soft:#67766e;
+      --text-faint:#8a978f;
+
+      --green-1:#163126;
+      --green-2:#214436;
+
+      --gold-bg:#f8f1e4;
+      --gold-bd:#eadab6;
+      --gold-tx:#8a6a32;
+
+      --danger-bg:#fdf2f2;
+      --danger-bd:#f0dddd;
+      --danger-tx:#a24040;
+
+      --shadow:0 18px 40px rgba(17,24,39,.05);
+
+      --font-main:"Cairo","Segoe UI","Tahoma","Arial",sans-serif;
+    }
+
+    *{ box-sizing:border-box; }
+
+    html,body{
+      margin:0;
+      min-height:100%;
+      background:
+        radial-gradient(circle at top right, rgba(197,165,106,.06), transparent 18%),
+        linear-gradient(180deg, #fbfcfa 0%, var(--bg) 100%);
+      color:var(--text);
+      font-family:var(--font-main);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      text-rendering:optimizeLegibility;
+    }
+
+    body{
+      display:grid;
+      place-items:center;
+      padding:20px;
+    }
+
+    input,
+    button{
+      font:inherit;
+    }
+
+    .login-wrap{
+      width:100%;
+      max-width:460px;
+    }
+
+    .login-card{
+      position:relative;
+      overflow:hidden;
+      background:var(--surface);
+      border:1px solid var(--line);
+      border-radius:24px;
+      box-shadow:var(--shadow);
+      padding:28px 24px 22px;
+    }
+
+    .login-card::before{
+      content:"";
+      position:absolute;
+      inset:0 0 auto 0;
+      height:3px;
+      background:linear-gradient(90deg, var(--green-2), var(--green-1), #b28d54);
+    }
+
+    .login-kicker{
+      display:inline-flex;
+      align-items:center;
+      min-height:24px;
+      padding:0 9px;
+      border-radius:999px;
+      background:var(--gold-bg);
+      border:1px solid var(--gold-bd);
+      color:var(--gold-tx);
+      font-size:10.6px;
+      font-weight:800;
+      margin-bottom:10px;
+    }
+
+    .login-title{
+      margin:0;
+      font-size:29px;
+      font-weight:900;
+      line-height:1.2;
+      color:var(--text);
+      text-align:center;
+    }
+
+    .login-sub{
+      margin:9px 0 0;
+      color:var(--text-soft);
+      font-size:12.6px;
+      line-height:1.85;
+      font-weight:600;
+      text-align:center;
+    }
+
+    .error-box{
+      margin:16px 0 0;
+      padding:10px 12px;
+      border-radius:13px;
+      background:var(--danger-bg);
+      border:1px solid var(--danger-bd);
+      color:var(--danger-tx);
+      font-size:11.8px;
+      line-height:1.8;
+      font-weight:800;
+    }
+
+    .form-grid{
+      display:grid;
+      gap:13px;
+      margin-top:20px;
+    }
+
+    .field{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+
+    .field label{
+      font-size:11.8px;
+      font-weight:800;
+      color:var(--text-soft);
+      line-height:1.6;
+    }
+
+    .input{
+      width:100%;
+      min-height:46px;
+      padding:11px 13px;
+      border:1px solid var(--line);
+      border-radius:14px;
+      background:#fff;
+      color:var(--text);
+      font-size:13px;
+      outline:none;
+      transition:.15s ease;
+      font-weight:600;
+    }
+
+    .input:focus{
+      border-color:var(--line-strong);
+      box-shadow:0 0 0 3px rgba(34,68,54,.045);
+    }
+
+    .field-errors{
+      margin:0;
+      padding:0;
+      list-style:none;
+      color:#b91c1c;
+      font-size:11.2px;
+      line-height:1.7;
+      font-weight:800;
+    }
+
+    .actions{
+      display:grid;
+      grid-template-columns:1.3fr .9fr;
+      gap:8px;
+      margin-top:4px;
+    }
+
+    .btn{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      min-height:46px;
+      padding:0 16px;
+      border-radius:14px;
+      border:1px solid var(--line);
+      background:#fff;
+      color:var(--text);
+      font-size:12.8px;
+      font-weight:800;
+      line-height:1;
+      text-decoration:none;
+      cursor:pointer;
+      transition:.15s ease;
+      white-space:nowrap;
+    }
+
+    .btn:hover{
+      transform:translateY(-1px);
+      border-color:var(--line-strong);
+      box-shadow:0 8px 16px rgba(17,24,39,.035);
+    }
+
+    .btn-primary{
+      background:linear-gradient(135deg, var(--green-2), var(--green-1));
+      color:#fff;
+      border-color:transparent;
+    }
+
+    .bottom-note{
+      margin-top:14px;
+      font-size:11.2px;
+      line-height:1.75;
+      color:var(--text-faint);
+      font-weight:600;
+      text-align:center;
+    }
+
+    @media (max-width: 640px){
+      body{
+        padding:14px;
+      }
+
+      .login-card{
+        border-radius:20px;
+        padding:22px 18px 18px;
+      }
+
+      .login-title{
+        font-size:25px;
+      }
+
+      .actions{
+        grid-template-columns:1fr;
+      }
+
+      .btn{
+        width:100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="login-wrap">
+    <section class="login-card">
+      <div class="login-kicker">الوصول الآمن</div>
+      <h1 class="login-title">تسجيل الدخول</h1>
+      <p class="login-sub">أدخل بياناتك للوصول إلى البوابة الداخلية للنظام.</p>
+
+      {% if form.non_field_errors %}
+        <div class="error-box">
+          {% for error in form.non_field_errors %}
+            <div>{{ error }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <form method="post" class="form-grid">
+        {% csrf_token %}
+
+        <div class="field">
+          <label for="{{ form.username.id_for_label }}">اسم المستخدم</label>
+          <input
+            type="text"
+            name="{{ form.username.html_name }}"
+            id="{{ form.username.id_for_label }}"
+            value="{{ form.username.value|default:'' }}"
+            class="input"
+            autocomplete="username"
+            required
+          >
+          {% if form.username.errors %}
+            <ul class="field-errors">
+              {% for err in form.username.errors %}
+                <li>{{ err }}</li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+
+        <div class="field">
+          <label for="{{ form.password.id_for_label }}">كلمة المرور</label>
+          <input
+            type="password"
+            name="{{ form.password.html_name }}"
+            id="{{ form.password.id_for_label }}"
+            class="input"
+            autocomplete="current-password"
+            required
+          >
+          {% if form.password.errors %}
+            <ul class="field-errors">
+              {% for err in form.password.errors %}
+                <li>{{ err }}</li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+
+        {% if next %}
+          <input type="hidden" name="next" value="{{ next }}">
+        {% endif %}
+
+        <div class="actions">
+          <button type="submit" class="btn btn-primary">دخول إلى النظام</button>
+          <a href="/admin/" class="btn">لوحة الإدارة</a>
+        </div>
+      </form>
+
+      <div class="bottom-note">
+        بعد تسجيل الدخول سيتم توجيهك تلقائيًا إلى البوابة الداخلية.
+      </div>
+    </section>
+  </div>
+</body>
+</html>

@@ -1,0 +1,648 @@
+{% extends "base.html" %}
+
+{% block title %}تفاصيل المعالجة{% endblock %}
+{% block page_heading %}تفاصيل المعالجة{% endblock %}
+{% block page_subtitle %}عرض كامل للمعالجة مع المدرسة والوحدة والرصيد قبل وبعد وسجل الأحداث{% endblock %}
+
+{% block extra_css %}
+<style>
+  .detail-shell{
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+  }
+
+  .transfer-hero{
+    display:grid;
+    grid-template-columns:1.15fr .9fr .9fr .85fr;
+    gap:12px;
+  }
+
+  .hero-stat{
+    position:relative;
+    overflow:hidden;
+    padding:15px 16px;
+    border:1px solid var(--line);
+    border-radius:18px;
+    background:linear-gradient(180deg,#fff,#fbfcfb);
+    box-shadow:var(--shadow-xs);
+  }
+
+  .hero-stat::before{
+    content:"";
+    position:absolute;
+    inset:0 0 auto 0;
+    height:3px;
+    opacity:.95;
+  }
+
+  .hero-stat::after{
+    content:"";
+    position:absolute;
+    inset:auto -12px -18px auto;
+    width:76px;
+    height:76px;
+    border-radius:999px;
+    background:radial-gradient(circle,rgba(34,68,54,.06),transparent 70%);
+    pointer-events:none;
+  }
+
+  .hero-stat.primary{
+    background:linear-gradient(180deg,#fff,#f4faf6);
+  }
+  .hero-stat.primary::before{
+    background:linear-gradient(90deg,var(--green-2),var(--green-3));
+  }
+
+  .hero-stat.soft::before{
+    background:linear-gradient(90deg,#94a89d,#cdd8d1);
+  }
+
+  .hero-stat.warn{
+    background:linear-gradient(180deg,#fff,#fffaf2);
+  }
+  .hero-stat.warn::before{
+    background:linear-gradient(90deg,var(--gold-1),var(--gold-2));
+  }
+
+  .hero-stat.danger{
+    background:linear-gradient(180deg,#fff,#fff6f6);
+  }
+  .hero-stat.danger::before{
+    background:linear-gradient(90deg,#a24040,#d27a7a);
+  }
+
+  .hero-label{
+    font-size:11.7px;
+    color:var(--text-soft);
+    line-height:1.6;
+    font-weight:800;
+  }
+
+  .hero-value{
+    margin-top:8px;
+    font-size:27px;
+    line-height:1.08;
+    font-weight:800;
+    color:var(--text);
+    letter-spacing:-.25px;
+  }
+
+  .hero-value.text{
+    font-size:16px;
+    line-height:1.7;
+  }
+
+  .hero-sub{
+    margin-top:7px;
+    font-size:11.7px;
+    color:var(--text-faint);
+    line-height:1.75;
+    font-weight:500;
+  }
+
+  .detail-grid{
+    display:grid;
+    grid-template-columns:1.18fr .82fr;
+    gap:16px;
+  }
+
+  .stack{
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+  }
+
+  .info-table th{
+    width:220px;
+    background:#f9fbfa;
+  }
+
+  .summary-list{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+
+  .summary-card{
+    padding:13px 14px;
+    border:1px solid var(--line);
+    border-radius:15px;
+    background:linear-gradient(180deg,#fff,#fcfdfc);
+  }
+
+  .summary-title{
+    margin:0 0 6px;
+    font-size:13.2px;
+    font-weight:800;
+    color:#1c2c24;
+    line-height:1.6;
+  }
+
+  .summary-text{
+    margin:0;
+    font-size:12.1px;
+    color:var(--text-soft);
+    line-height:1.85;
+  }
+
+  .flow-card{
+    padding:15px;
+    border:1px solid var(--line);
+    border-radius:18px;
+    background:linear-gradient(180deg,#ffffff,#fbfcfb);
+  }
+
+  .flow-row{
+    display:grid;
+    grid-template-columns:1fr auto 1fr;
+    gap:12px;
+    align-items:center;
+  }
+
+  .flow-school{
+    padding:13px 14px;
+    border:1px solid var(--line);
+    border-radius:15px;
+    background:#fff;
+  }
+
+  .flow-school-title{
+    margin:0 0 4px;
+    font-size:13.4px;
+    font-weight:800;
+    color:#1a2922;
+    line-height:1.65;
+  }
+
+  .flow-school-meta{
+    margin:0;
+    font-size:12px;
+    color:var(--text-soft);
+    line-height:1.8;
+  }
+
+  .flow-arrow{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-width:54px;
+    height:54px;
+    border-radius:15px;
+    background:linear-gradient(135deg,var(--green-2),var(--green-1));
+    color:#fff;
+    font-size:21px;
+    font-weight:800;
+    box-shadow:var(--shadow-xs);
+  }
+
+  .balance-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:14px;
+  }
+
+  .balance-card{
+    padding:15px;
+    border:1px solid var(--line);
+    border-radius:17px;
+    background:#fff;
+  }
+
+  .balance-card.source{
+    background:linear-gradient(180deg,#fff,#f7fbf8);
+  }
+
+  .balance-card.target{
+    background:linear-gradient(180deg,#fff,#fff9f4);
+  }
+
+  .balance-title{
+    margin:0 0 10px;
+    font-size:13.4px;
+    font-weight:800;
+    color:#1c2c24;
+    line-height:1.6;
+  }
+
+  .balance-lines{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+
+  .balance-line{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    padding:10px 12px;
+    border:1px solid var(--line-soft);
+    border-radius:12px;
+    background:#fcfdfc;
+  }
+
+  .balance-line-label{
+    font-size:12px;
+    color:var(--text-soft);
+    font-weight:700;
+  }
+
+  .balance-line-value{
+    font-size:13.5px;
+    font-weight:800;
+  }
+
+  .log-table td strong{
+    font-weight:800;
+  }
+
+  .muted-note{
+    color:var(--text-faint);
+    font-size:11.8px;
+    line-height:1.8;
+  }
+
+  .section-actions{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    align-items:center;
+  }
+
+  .status-chip{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-height:27px;
+    padding:0 10px;
+    border-radius:999px;
+    font-size:11.5px;
+    font-weight:800;
+    white-space:nowrap;
+    border:1px solid transparent;
+  }
+
+  .status-chip.done{
+    background:var(--success-bg);
+    color:var(--success-tx);
+    border-color:var(--success-bd);
+  }
+
+  .status-chip.reverted{
+    background:var(--warn-bg);
+    color:var(--warn-tx);
+    border-color:var(--warn-bd);
+  }
+
+  .status-chip.cancelled{
+    background:var(--danger-bg);
+    color:var(--danger-tx);
+    border-color:var(--danger-bd);
+  }
+
+  @media (max-width: 1180px){
+    .transfer-hero{
+      grid-template-columns:repeat(2, minmax(0, 1fr));
+    }
+
+    .detail-grid{
+      grid-template-columns:1fr;
+    }
+  }
+
+  @media (max-width: 760px){
+    .balance-grid,
+    .flow-row{
+      grid-template-columns:1fr;
+    }
+
+    .flow-arrow{
+      width:100%;
+    }
+  }
+
+  @media (max-width: 640px){
+    .transfer-hero{
+      grid-template-columns:1fr;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+  <div class="detail-shell">
+
+    <section class="transfer-hero">
+      <div class="hero-stat primary">
+        <div class="hero-label">الوكيل المنقول</div>
+        <div class="hero-value text">{{ transfer.agent.full_name|default:"—" }}</div>
+        <div class="hero-sub">رقم وظيفي: {{ transfer.agent.employee_number|default:"—" }}</div>
+      </div>
+
+      <div class="hero-stat soft">
+        <div class="hero-label">المدرسة المصدر</div>
+        <div class="hero-value text">{{ transfer.from_school.name|default:"—" }}</div>
+        <div class="hero-sub">الوحدة: {{ transfer.from_unit.name|default:"—" }}</div>
+      </div>
+
+      <div class="hero-stat warn">
+        <div class="hero-label">المدرسة الهدف</div>
+        <div class="hero-value text">{{ transfer.to_school.name|default:"—" }}</div>
+        <div class="hero-sub">الوحدة: {{ transfer.to_unit.name|default:"—" }}</div>
+      </div>
+
+      <div class="hero-stat {% if transfer.status == 'done' %}primary{% elif transfer.status == 'reverted' %}warn{% else %}danger{% endif %}">
+        <div class="hero-label">الحالة</div>
+        <div class="hero-value text">
+          {% if transfer.status == "done" %}
+            منفذة
+          {% elif transfer.status == "reverted" %}
+            تم التراجع
+          {% else %}
+            ملغاة
+          {% endif %}
+        </div>
+        <div class="hero-sub">{{ transfer.get_status_display|default:"—" }}</div>
+      </div>
+    </section>
+
+    <section class="detail-grid">
+      <div class="stack">
+
+        <section class="card">
+          <div class="section-head">
+            <div>
+              <h3 class="section-title">بطاقة المعالجة</h3>
+              <p class="section-subtitle">المعلومات التنفيذية الأساسية الخاصة بهذه العملية</p>
+            </div>
+
+            <div class="section-actions">
+              <a href="{% url 'portal:transfer_history' %}" class="btn btn-soft">العودة للسجل</a>
+              <a href="{% url 'portal:agent_detail' transfer.agent.pk %}" class="btn btn-soft">عرض الوكيل</a>
+              <a href="{% url 'portal:school_detail' transfer.from_school.pk %}" class="btn btn-soft">مدرسة المصدر</a>
+              <a href="{% url 'portal:school_detail' transfer.to_school.pk %}" class="btn btn-soft">مدرسة الهدف</a>
+            </div>
+          </div>
+
+          <div class="table-wrap info-table">
+            <table>
+              <tbody>
+                <tr>
+                  <th>اسم الوكيل</th>
+                  <td>{{ transfer.agent.full_name|default:"—" }}</td>
+                </tr>
+                <tr>
+                  <th>الرقم الوظيفي للوكيل</th>
+                  <td>{{ transfer.agent.employee_number|default:"—" }}</td>
+                </tr>
+                <tr>
+                  <th>القطاع</th>
+                  <td>{{ transfer.sector.name|default:"—" }}</td>
+                </tr>
+                <tr>
+                  <th>مدرسة المصدر</th>
+                  <td>
+                    {{ transfer.from_school.name|default:"—" }}<br>
+                    <small>الوحدة: {{ transfer.from_unit.name|default:"—" }}{% if transfer.from_unit and transfer.from_unit.unit_code %} — {{ transfer.from_unit.unit_code }}{% endif %}</small>
+                  </td>
+                </tr>
+                <tr>
+                  <th>مدرسة الهدف</th>
+                  <td>
+                    {{ transfer.to_school.name|default:"—" }}<br>
+                    <small>الوحدة: {{ transfer.to_unit.name|default:"—" }}{% if transfer.to_unit and transfer.to_unit.unit_code %} — {{ transfer.to_unit.unit_code }}{% endif %}</small>
+                  </td>
+                </tr>
+                <tr>
+                  <th>نوع المعالجة</th>
+                  <td>
+                    {% if transfer.get_action_type_display %}
+                      {{ transfer.get_action_type_display }}
+                    {% else %}
+                      معالجة نقل
+                    {% endif %}
+                  </td>
+                </tr>
+                <tr>
+                  <th>الحالة الحالية</th>
+                  <td>
+                    {% if transfer.status == "done" %}
+                      <span class="status-chip done">{{ transfer.get_status_display }}</span>
+                    {% elif transfer.status == "reverted" %}
+                      <span class="status-chip reverted">{{ transfer.get_status_display }}</span>
+                    {% else %}
+                      <span class="status-chip cancelled">{{ transfer.get_status_display }}</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                <tr>
+                  <th>نفذ بواسطة</th>
+                  <td>{{ transfer.executed_by|default:"—" }}</td>
+                </tr>
+                <tr>
+                  <th>تاريخ التنفيذ</th>
+                  <td>{{ transfer.executed_at|date:"Y-m-d H:i" }}</td>
+                </tr>
+                <tr>
+                  <th>ملاحظات</th>
+                  <td>{{ transfer.notes|default:"—" }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="section-head">
+            <div>
+              <h3 class="section-title">مسار المعالجة</h3>
+              <p class="section-subtitle">تمت المعالجة بين مدرسة مصدر ومدرسة هدف داخل نفس القطاع</p>
+            </div>
+          </div>
+
+          <div class="flow-card">
+            <div class="flow-row">
+              <div class="flow-school">
+                <h4 class="flow-school-title">{{ transfer.from_school.name|default:"—" }}</h4>
+                <p class="flow-school-meta">
+                  وحدة المصدر: {{ transfer.from_unit.name|default:"—" }}<br>
+                  رمز الوحدة: {{ transfer.from_unit.unit_code|default:"—" }}
+                </p>
+              </div>
+
+              <div class="flow-arrow">←</div>
+
+              <div class="flow-school">
+                <h4 class="flow-school-title">{{ transfer.to_school.name|default:"—" }}</h4>
+                <p class="flow-school-meta">
+                  وحدة الهدف: {{ transfer.to_unit.name|default:"—" }}<br>
+                  رمز الوحدة: {{ transfer.to_unit.unit_code|default:"—" }}
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="section-head">
+            <div>
+              <h3 class="section-title">الرصيد قبل وبعد</h3>
+              <p class="section-subtitle">تفصيل التغير العددي على مستوى الوحدة المدرسية</p>
+            </div>
+          </div>
+
+          <div class="balance-grid">
+            <div class="balance-card source">
+              <h4 class="balance-title">رصيد وحدة المصدر</h4>
+              <div class="balance-lines">
+                <div class="balance-line">
+                  <span class="balance-line-label">قبل التنفيذ</span>
+                  <span class="balance-line-value">
+                    {% if transfer.balance_before_from > 0 %}
+                      <span class="balance-positive">+{{ transfer.balance_before_from }}</span>
+                    {% elif transfer.balance_before_from < 0 %}
+                      <span class="balance-negative">{{ transfer.balance_before_from }}</span>
+                    {% else %}
+                      <span class="balance-zero">0</span>
+                    {% endif %}
+                  </span>
+                </div>
+
+                <div class="balance-line">
+                  <span class="balance-line-label">بعد التنفيذ</span>
+                  <span class="balance-line-value">
+                    {% if transfer.balance_after_from > 0 %}
+                      <span class="balance-positive">+{{ transfer.balance_after_from }}</span>
+                    {% elif transfer.balance_after_from < 0 %}
+                      <span class="balance-negative">{{ transfer.balance_after_from }}</span>
+                    {% else %}
+                      <span class="balance-zero">0</span>
+                    {% endif %}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="balance-card target">
+              <h4 class="balance-title">رصيد وحدة الهدف</h4>
+              <div class="balance-lines">
+                <div class="balance-line">
+                  <span class="balance-line-label">قبل التنفيذ</span>
+                  <span class="balance-line-value">
+                    {% if transfer.balance_before_to > 0 %}
+                      <span class="balance-positive">+{{ transfer.balance_before_to }}</span>
+                    {% elif transfer.balance_before_to < 0 %}
+                      <span class="balance-negative">{{ transfer.balance_before_to }}</span>
+                    {% else %}
+                      <span class="balance-zero">0</span>
+                    {% endif %}
+                  </span>
+                </div>
+
+                <div class="balance-line">
+                  <span class="balance-line-label">بعد التنفيذ</span>
+                  <span class="balance-line-value">
+                    {% if transfer.balance_after_to > 0 %}
+                      <span class="balance-positive">+{{ transfer.balance_after_to }}</span>
+                    {% elif transfer.balance_after_to < 0 %}
+                      <span class="balance-negative">{{ transfer.balance_after_to }}</span>
+                    {% else %}
+                      <span class="balance-zero">0</span>
+                    {% endif %}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <div class="stack">
+
+        <section class="card card-tight">
+          <div class="section-head">
+            <div>
+              <h3 class="section-title">ملخص سريع</h3>
+              <p class="section-subtitle">قراءة سريعة لنتيجة العملية</p>
+            </div>
+          </div>
+
+          <div class="summary-list">
+            <div class="summary-card">
+              <h4 class="summary-title">الوحدة المصدر</h4>
+              <p class="summary-text">
+                {{ transfer.from_unit.name|default:"—" }}<br>
+                <span class="muted">المدرسة المعروضة: {{ transfer.from_school.name|default:"—" }}</span>
+              </p>
+            </div>
+
+            <div class="summary-card">
+              <h4 class="summary-title">الوحدة الهدف</h4>
+              <p class="summary-text">
+                {{ transfer.to_unit.name|default:"—" }}<br>
+                <span class="muted">المدرسة المعروضة: {{ transfer.to_school.name|default:"—" }}</span>
+              </p>
+            </div>
+
+            <div class="summary-card">
+              <h4 class="summary-title">وضع العملية</h4>
+              <p class="summary-text">
+                {% if transfer.is_reverted %}
+                  تم التراجع عن هذه المعالجة لاحقًا.
+                {% elif transfer.status == "done" %}
+                  المعالجة منفذة ومعتمدة حاليًا.
+                {% elif transfer.status == "reverted" %}
+                  المعالجة متراجع عنها.
+                {% else %}
+                  المعالجة ملغاة.
+                {% endif %}
+              </p>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <div>
+          <h3 class="section-title">سجل الأحداث</h3>
+          <p class="section-subtitle">الأحداث والإجراءات المرتبطة بهذه المعالجة منذ تنفيذها</p>
+        </div>
+      </div>
+
+      <div class="table-wrap log-table">
+        <table>
+          <thead>
+            <tr>
+              <th>الإجراء</th>
+              <th>المستخدم</th>
+              <th>الوصف</th>
+              <th>التاريخ</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for log in logs %}
+              <tr>
+                <td><strong>{{ log.action|default:"—" }}</strong></td>
+                <td>{{ log.user|default:"—" }}</td>
+                <td>{{ log.description|default:"—" }}</td>
+                <td>{{ log.created_at|date:"Y-m-d H:i" }}</td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="4">
+                  <div class="empty-state">لا يوجد سجل أحداث إضافي لهذه المعالجة.</div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+{% endblock %}
